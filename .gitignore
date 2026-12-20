@@ -1,0 +1,46 @@
+# Python environments, caches and packaging
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+build/
+dist/
+
+# Native build products
+/accelerator/frob-line
+*.o
+*.so
+*.dylib
+*.dll
+
+# Generated tables and local physics inputs
+/local/
+/lab/
+/benchmarks/ref/
+*.fi
+*.fiw
+*.fic
+*.fis
+*.fis2
+*.fip
+*.fs1
+.env
+.env.*
+*.pem
+*.key
+
+# TeX intermediates and editor files
+*.aux
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+/docs/manual/main.log
+/docs/manual/main.out
+/docs/manual/main.pdf
+/docs/manual/main.toc
+.DS_Store
+*~
