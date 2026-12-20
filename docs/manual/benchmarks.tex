@@ -1,0 +1,226 @@
+\topic{Benchmarks}{scalar}{Single integrals}
+\lead{How much work does one integral take at a given precision?
+These measurements use the general Python evaluator. The script compares
+each answer with a known expression and needs no external data.}
+
+\sub{Reproduce the measurement}
+Run from the FrobInt source root after placing the manual source directory
+at \code{docs/manual}. The script prints JSON to standard output.
+\begin{lstlisting}
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python docs/manual/examples/accuracy.py
+\end{lstlisting}
+Each cell reports the median wall time in milliseconds of 11 calls following
+one untimed call. The last column gives the largest absolute discrepancy
+among the three cases at that precision, rounded upwards. We timed the
+\code{evaluate} call, excluding imports, reference evaluation and printing.
+
+\begin{center}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+\key{Digits} & \key{Dilogarithm} & \key{Elliptic period} &
+\key{Pole crossing} & \key{Max.\ discrepancy}\\
+\midrule
+30 & 0.575 ms & 2.994 ms & 0.099 ms & \(2.33\times10^{-40}\)\\
+60 & 0.838 ms & 6.129 ms & 0.101 ms & \(4.07\times10^{-70}\)\\
+120 & 1.441 ms & 14.781 ms & 0.102 ms & \(9.65\times10^{-131}\)\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\sub{What each case tests}
+\key{Dilogarithm.} The word \((0,1)\) from zero to \(1/2\) tests the
+letter order and the removable behaviour at the lower endpoint. Its
+reference is \(\log^2(2)/2-\pi^2/12\).
+
+\key{Elliptic period.} The reciprocal square root on \go{first} ends at a
+branch point. The reference is the special-function evaluation of \(K(1/3)\)
+in FLINT. This case has the largest measured growth with precision.
+
+\key{Pole crossing.} The word \((1)\) from zero to two with the default
+prescription tests the sign of the imaginary part against \(+\ii\pi\).
+It takes a single recorded step in this test.
+
+All three references use a 180-decimal-digit arithmetic context. The script
+compares the upper magnitude of the difference of the computed balls. The
+references use different formulas and share the arithmetic library with
+FrobInt. The extra agreement observed here is specific to these cases.
+
+\aside{Measurement environment.}{The public benchmarks on this page and
+\go{bench} ran on 19 December 2026 on a shared Linux x86-64 host with an
+AMD EPYC 9534 processor, Python 3.12.13, python-flint 0.9.0, FLINT 3.6.0,
+NumPy 2.5.4, g++ 14.2 and Wolfram 14.2.1. Raw timings, versions and the
+release archive digest are in \code{results/measurements.json} in the
+manual source.}
+
+\topic{Benchmarks}{bench}{Repeated integrals}
+\lead{A compiled expansion has a setup cost. To decide whether to reuse one,
+compare complete batches at equal output precision and count how often
+the same path will be queried.}
+
+\begin{lstlisting}
+python benchmarks/words.py
+math -noinit -script benchmarks/words.m
+\end{lstlisting}
+Both release scripts require the native worker. The Wolfram script also
+requires the kernel. Each row below compares two modes of FrobInt on the
+same problem. The rows use different integrals.
+
+\begin{center}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+\key{Batch} & \key{Direct} & \key{Build} & \key{Query} & \key{Build + query}\\
+\midrule
+Python, 23 points & 75.547 ms & 51.524 ms & 1.079 ms & 52.604 ms\\
+Wolfram, 64 points & 656.672 ms & 354.885 ms & 4.556 ms & 359.441 ms\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}[x=8.3cm,y=.52cm,font=\sffamily\small]
+\foreach \y/\a/\b/\n/\lab in {3/.6820/.0143/Python/1.44,0/.5404/.00694/Wolfram/1.83}{
+ \node[anchor=east,text=ink] at (-.02,\y) {\n\ direct};
+ \node[anchor=east,text=ink] at (-.02,\y-1) {First batch};
+ \fill[rulegray] (0,\y-.27) rectangle (1,\y+.27);
+ \fill[sea] (0,\y-1.27) rectangle (\a,\y-.73);
+ \fill[rust] (\a,\y-1.27) rectangle (\a+\b,\y-.73);
+ \node[anchor=west,text=sea] at (\a+\b+.015,\y-1) {\lab\(\times\)};
+}
+\end{tikzpicture}
+\hint{Each grey bar is the time to recompute its batch directly. The first
+compiled batch adds the \textcolor{sea}{build} and the
+\textcolor{rust}{query}. Ratios use unrounded times.}
+\end{center}
+
+\key{Python.} At 40 requested digits the kernels are \(1/(1+t), F, F\),
+outermost first, with \(F={}_3F_2(1/2,1/2,1/2;1,1;t)\).
+The test compares all four states at \(1/4+j/46\), \(1\le j\le23\).
+The largest absolute difference from direct evaluation was below
+\(3.05\times10^{-51}\). A warm batch was \(70.0\times\) faster.
+
+\key{Wolfram.} At 35 digits the two words have kernels
+\((K,K,1/(1+t))\) and \((1/(1+t),1/(1+t))\).
+At \(1/4+j/128\), \(1\le j\le64\), the maximum absolute midpoint
+difference was below \(1.87\times10^{-37}\). The warm gain was
+\(144.1\times\), including communication with the running worker.
+
+\key{Timing protocol.} Each column except the sum is a median across five
+script runs. Each Python run uses one direct batch and the median of nine
+queries. Wolfram takes medians of three direct and five compiled batches
+after starting the worker. Both build on \([1/4,3/4]\).
+For \(B\) batches, estimate the gain as
+\(B\,T_{\rm direct}/(T_{\rm build}+B\,T_{\rm query})\).
+The first-batch figures above are estimates from the separate medians.
+
+\sub{What changes at double precision}
+On 5,000 points the Python benchmark took \(46.06\,\mu\mathrm{s}\) per point
+with \code{many} and \(16.47\,\mu\mathrm{s}\) with \code{array}. The largest
+absolute difference after converting the multiprecision results to
+\code{complex128} was \(1.11\times10^{-16}\) to three significant figures.
+This comparison measures the cost of changing arithmetic as well as batching.
+
+\topic{Application study}{sidis}{SIDIS continuation}
+\lead{A release case study follows coupled master integrals for semi-inclusive
+deep-inelastic scattering (SIDIS) at third order beyond leading order.
+The following results require external equations and boundary data.}
+
+\sub{A cancellation problem at small \(\boldsymbol{z'}\)}
+At fixed \(x'=8/13\) the calculation starts from \(z'=2/7\) and uses
+\(B=1-z'\). Near \(B=1\), evaluating the expanded polynomial
+\((1-B)^{20}\) can subtract numbers of order one to obtain a value near
+\(10^{-80}\) when \(z'\) is \(10^{-4}\). Increasing precision after this
+subtraction cannot restore the lost digits.
+
+For \(1/2<\operatorname{Re} B\le1\) the native worker translates the
+integer polynomials exactly to \(B-1\) before rounding. The example then
+has just one term. It also shifts rational centres before converting them
+to working precision. The prescription \(z'+\ii0\) passes below poles in \(B\).
+
+\sub{Measured changes}
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+\key{Workload} & \key{Earlier} & \key{2.7.0rc1} & \key{Ratio}\\
+\midrule
+R0650.0, line 20 including fits & 649.00 s & 114.56 s & \(5.67\times\)\\
+R0650.0, line 28 including fits & 650.00 s & 105.59 s & \(6.16\times\)\\
+V0435.0, 21 points, two passes & 677.57 s & 335.06 s & \(2.02\times\)\\
+\bottomrule
+\end{tabularx}
+\par
+The R0650.0 system contains a K3 sector. Their combined ratio was
+\(1299.00/220.15=5.90\). The comparison used fresh 2.6.0rc2 runs,
+the same initial vectors, 30 requested digits, nine panels and seven
+validation points per panel. Independent higher-precision runs with full
+products cost a further 1,264.67 seconds. The largest scaled difference
+between fitted curves at 129 points per panel was below \(1.74\times10^{-22}\).
+
+The third baseline comes from a historical run. At the smallest
+\(z'=86689575/777671397173\), two-pass agreement in V0435.0 increased
+from 19.86 to 52.36 digits. Agreement with a stored solution increased
+from 38.71 to 51.36 scaled digits. The timings include several changes
+to the solver and cannot isolate a single optimisation.
+
+\aside{Coverage of this branch.}{At 21 points the release compared 1,341
+assigned Laurent coefficients per point across 349 masters in 32 systems,
+giving 28,161 comparisons. Of the 349 masters, 280 carry an elliptic or
+\(\epsilon\)-singular classification. Only a subset involves K3 sectors.
+The weakest agreement was 46.09 digits between passes and 42.67 scaled
+digits against stored values. These figures apply to fixed boundary inputs
+on this branch.}
+
+\sub{Request a vertical sample}
+Set \code{FROBINT_CANON26} to the matching data directory for this optional example.
+\snippet{vertical.py}{2}{9}
+The three-point example uses R0431.0. The archive documents the full 21-point run.
+
+\topic{Application study}{tables}{Two-dimensional tables}
+\lead{A table trades a one-time solve and fit for repeated lookups.
+Time the construction, validate the interpolation and measure the query
+throughput as three separate tasks.}
+
+\sub{Build and check}
+The SIDIS application builds a horizontal solution at \(z'=2/7\) and uses
+it to start 57 vertical lines. On each line it fits Chebyshev polynomials on
+subintervals in \(\log(z'/(1-z'))\). The factored representation removes
+a known power of \(2x'\) before horizontal interpolation and restores it
+when evaluating. The tested domain is
+\[
+  0.1\le x'\le0.98,\qquad 0.01\le z'\le0.9999.
+\]
+Use direct continuation below this range. The small-\(z'\) checks on
+\go{sidis} never extrapolated these tables.
+
+\begin{center}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+\key{System} & \key{Masters / orders} & \key{57 lines} & \key{Horizontal} & \key{Max.\ \(\delta\)}\\
+\midrule
+R0431.0 & 13 / 51 & 444.94 s & 24.39 s & \(3.44\times10^{-21}\)\\
+R0650.0 & 6 / 22 & 6,328.28 s & 694.60 s & \(2.16\times10^{-17}\)\\
+\bottomrule
+\end{tabular*}
+\end{center}
+Times sum single-worker elapsed seconds. R0650.0 reused a previously
+computed horizontal solution. Each surface was checked at 218 stored
+points used in selecting the representation and 80 additional points.
+The final column bounds the observed per-order discrepancy on these
+298 points, as defined on \go{precision}.
+
+\sub{Query a prepared surface}
+The optional script \code{surface.py} takes the table filename as its
+first argument. Here \code{s} is the loaded R0650.0 surface. Look up
+the master and Laurent order by label before indexing an array.
+\snippet{surface.py}{6}{11}
+The double-precision array has shape \code{(2,3,22)} in \(x',z'\), column
+order. For a warm \(128\times127\) grid, \code{array_grid} took 20.96 ms,
+\(16.27\times\) faster than querying the same pairs with \code{array}.
+The largest scaled difference at 397 multiprecision probes was below
+\(2.11\times10^{-14}\). At stored precision, \code{at_grid} took 283.54 ms
+on a \(32\times32\) grid. All 22,528 results matched scalar lookups,
+which took 2.549 s. These timings exclude file loading.
+
+\aside{Fit limits.}{For R0650.0, 48 lines passed the 21-digit vertical
+test, six reached 20 digits and three reached 19. The reported table used
+an explicit 19-digit threshold. Interpolation across lines further affects
+accuracy. The two measured systems do not establish a runtime or accuracy
+for the full set of 32 surfaces.}

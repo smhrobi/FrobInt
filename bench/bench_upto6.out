@@ -1,0 +1,43 @@
+digits 30, x = 9/10
+weight 1  G(1; 9/10)
+    value    -2.30258509299404568401799145468
+    FrobInt     0.10 ms    GiNaC       0.41 ms    relative difference 1e-37
+weight 1  G(-1/3; 9/10)
+    value    1.30833281965017876035010421635
+    FrobInt     0.09 ms    GiNaC       0.03 ms    relative difference 1e-39
+weight 2  G(0, 1; 9/10)
+    value    -1.29971472300495872517106049419
+    FrobInt     0.92 ms    GiNaC       0.06 ms    relative difference 1e-41
+weight 2  G(-1/3, 1; 9/10)
+    value    -0.722501107021479570012515630606
+    FrobInt     0.89 ms    GiNaC       0.25 ms    relative difference 1e-38
+weight 3  G(0, 1, -1; 9/10)
+    value    -0.327569383700762487664877952205
+    FrobInt     1.34 ms    GiNaC       0.78 ms    relative difference 1e-38
+weight 3  G(-1/3, 1, 2; 9/10)
+    value    0.150475815809071594391132929039
+    FrobInt     1.28 ms    GiNaC       3.19 ms    relative difference 1e-37
+weight 4  G(0, 1, -1, 1; 9/10)
+    value    0.0928328300157387045349072828510
+    FrobInt     1.76 ms    GiNaC       1.20 ms    relative difference 1e-38
+weight 4  G(-1/3, 1, 0, -1/5; 9/10)
+    value    -0.889523025693292357509702095321
+    FrobInt     3.07 ms    GiNaC      14.55 ms    relative difference 1e-37
+weight 5  G(0, 1, -1, 0, 1; 9/10)
+    value    0.0808187238138707163489346979667
+    FrobInt     2.15 ms    GiNaC       1.19 ms    relative difference 1e-37
+weight 5  G(-1/3, 1, 0, -1/5, 2; 9/10)
+    value    0.0427760050625397955585559041967
+    FrobInt     3.76 ms    GiNaC      42.74 ms    relative difference 1e-37
+weight 6  G(0, 1, -1, 0, 1, 1; 9/10)
+    value    -0.0100553864915331674659883256673
+    FrobInt     2.57 ms    GiNaC       1.62 ms    relative difference 1e-38
+weight 6  G(-1/3, 1, 0, -1/5, 2, -1/2; 9/10)
+    value    0.00811597193927881620811348870319
+    FrobInt     4.49 ms    GiNaC     515.63 ms    relative difference 1e-35
+weight 6  G(1/3, 1, 0, 1/5, 2, 1/2; 9/10)
+    value    -0.0727480132575096608497791257194 - 0.0855715558480834482512373893442 I
+    FrobInt    14.62 ms    GiNaC     518.40 ms    relative difference 1e-36
+weight 6  G(1/4+I/3, 1, 0, -1/5+I/2, 2, 1/4-I/3; 9/10)
+    value    0.0133130207474339235820223404846 - 0.00831736435333052767646167716271 I
+    FrobInt     5.89 ms    GiNaC    1746.12 ms    relative difference 1e-35

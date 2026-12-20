@@ -1,0 +1,78 @@
+\topic{Getting started}{install}{Installation and tests}
+\lead{Start in the unpacked FrobInt source directory. The general evaluator runs
+without a C++ build. Add the native worker for repeated evaluations, rational
+systems and the compiled benchmarks.}
+
+\sub{1\quad Prepare Python}
+The commands assume Bash on Linux. Use a new environment and keep this shell open.
+The release pins \code{python-flint} to 0.9.0 and requests NumPy from 1.26 up to,
+but excluding, 3. The tests in this guide used Python 3.12.
+\begin{lstlisting}
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-fast.txt
+export PYTHONPATH="$PWD/engine_py"
+export FROBINT_PYTHON="$PWD/.venv/bin/python"
+python -c 'import frobint as f; print(f.__version__)'
+\end{lstlisting}
+Expect \code{2.7.0rc1}. After opening another shell, activate the environment and
+set the two variables again from the package root.
+
+\sub{2\quad Connect a Wolfram kernel if needed}
+Start a fresh kernel in the same directory. It inherits the interpreter from
+\code{FROBINT_PYTHON}. If the notebook was launched separately, set its working
+directory to the package root with \code{SetDirectory} and run the first line
+below before loading the interface. An existing Python session can skip this step.
+\begin{lstlisting}
+$FrobIntPython = FileNameJoin[{Directory[], ".venv", "bin", "python"}];
+Get[FileNameJoin[{Directory[], "mathematica", "FrobInt.wl"}]];
+\end{lstlisting}
+The wrapper starts a persistent Python process on demand. The functions and
+letters live in the global context. Leave the integration variables unassigned.
+
+\sub{3\quad Build the optional worker}
+The tested configuration uses g++ 14.2 with C++20, FLINT 3.6, GMP and MPFR.
+Supply matching headers and libraries, including FLINT's \code{nfloat.h}.
+Replace the prefix with the directory containing \code{include/} and \code{lib/}.
+If these are already on the compiler's search path, omit the assignment.
+\begin{lstlisting}
+make -C accelerator FLINT_PREFIX=/path/to/flint
+python tests/test_fast.py
+python tests/test_compiled.py
+python tests/test_grid.py
+math -noinit -script tests/test_mma_fast.m
+\end{lstlisting}
+The last command needs a Wolfram kernel available as \code{math}. The analytic
+tests need no research data. Some optional tests skip when local data are absent.
+
+\topic{Getting started}{first}{Your first integral}
+\lead{Compute a dilogarithm at an exact rational point. Then evaluate an elliptic period at a branch point. Both examples use the general evaluator.}
+
+\sub{Wolfram Language}
+Start a fresh kernel at the package root, configured as on \go{install}.
+\snippet{first.m}{2}{6}
+The result begins \(-0.58224052646501250590265632\ldots\).
+The three states in the diagnostic are \(1\), \(\log(1-t)\) and the requested integral.
+
+\sub{Python}
+The first argument of \code{evaluate} lists radicands, absent here. The result
+includes intermediate states. Select the last one for the full word.
+\snippet{first.py}{2}{12}
+The local context gives the independent formula enough working precision.
+
+\sub{An elliptic endpoint}
+\snippet{first.m}{8}{10}
+Here \code{sqrt[p]} denotes a reciprocal square root. Substitution
+\(t=\sin\phi\) cancels the factor \(\sqrt{1-t^2}\) and gives
+\[
+  \int_0^1\frac{\dd t}{\sqrt{(1-t^2)(1-t^2/3)}} =
+  \int_0^{\pi/2}\frac{\dd\phi}{\sqrt{1-\tfrac13\sin^2\phi}}
+  =K(1/3)=1.73391688525793502508\ldots
+\]
+The integrable endpoint is allowed. The argument of \(K\) is the
+\emph{parameter} \(m\), with \(m=k^2\) in modulus notation.
+See \go{python} for the Python version.
+
+\aside{Precision starts with the input.}{Enter \code{1/3} in Wolfram Language
+and \code{"1/3"} in Python. Python's expression \code{1/3} has already been
+rounded to a binary floating-point number before the solver sees it.}

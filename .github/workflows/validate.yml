@@ -1,0 +1,47 @@
+name: Numerical checks
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.12']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install .
+      - run: python examples/quickstart.py
+      - run: make check PYTHON=python
+  native:
+    name: C++ worker and compiled words
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
+        with:
+          environment-name: frobint
+          create-args: >-
+            -c conda-forge
+            python=3.12 pip libflint=3.6.0 gmp mpfr
+      - name: Build and verify the native solver
+        shell: bash -el {0}
+        run: |
+          python -m pip install .
+          make check-native benchmark FLINT_PREFIX="$CONDA_PREFIX" PYTHON=python
+          export FROBINT_LINE="$PWD/accelerator/frob-line"
+          python -c "import frobint as f; print(f.compile_words([], [f.rat(-1)], f.word_rows([0]), [0,1]).at(1))"

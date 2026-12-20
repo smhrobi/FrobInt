@@ -1,0 +1,118 @@
+\topic{Reference}{reference}{Options and troubleshooting}
+\lead{Start with the general evaluator. Move to a native routine when the
+system and path satisfy its restrictions, then check a few points against
+the general result.}
+
+\sub{Common options}
+\begin{tabularx}{\linewidth}{@{}L{32mm}L{25mm}Y@{}}
+\toprule
+\key{Wolfram option} & \key{Default} & \key{Use}\\
+\midrule
+\code{"Digits"} & \code{30} & Requested decimal precision for a general call.\\
+\code{"Bow"} & \code{"Below"} & Bypass side relative to the direction of travel.\\
+\code{"AllPoints"} & \code{False} & Return the values at successive path vertices.\\
+\code{"StepRatio"} & \code{1/4} & Step as a fraction of the estimated radius of convergence.\\
+\code{"GuardBits"} & \code{64} & Additional working bits in the general evaluator.\\
+\code{"Algebraic"} & \texttt{\{\}} & Equations and root seeds, as on \go{letters}.\\
+\code{"Order"} & \code{4} & Highest retained power of \(\epsilon\) for the two system solvers.\\
+\bottomrule
+\end{tabularx}
+\par
+Python's \code{evaluate} uses \code{digits}, \code{bow}, \code{theta} and
+\code{guard_bits}. The general evaluator accepts exact integers, rational
+strings and complex pairs of real and imaginary parts. For the native
+real-coordinate APIs use integers, rational or decimal strings, or Python
+\code{Fraction} objects. They reject floating-point coordinates.
+
+\sub{Which kernels can use the native worker?}
+The native word routines require a real rational path, rational coefficients
+and ordinary initial data. Bases of fractional powers must start strictly
+positive. Powers of scalar derivatives and matrix entries must be integers
+from zero through 64. Use \code{fi.fast_evaluate} for a single endpoint
+or \code{fi.compile_words} for repeated queries. Both default to 35 digits.
+
+\sub{When a calculation fails}
+\key{The worker does not start.} Check the working directory and the Python
+executable. Try \code{python -c 'import flint, frobint'} in the same environment.
+For Wolfram, set \code{$FrobIntPython} before loading the package in a fresh
+kernel. Use \code{FrobIntQuit[]} to stop the worker. Reopen any saved handles
+after restarting. The native executable is \code{accelerator/frob-line}.
+Set \code{FROBINT_LINE} if it is elsewhere.
+
+\key{A compiled interval is rejected.} Check the base, last point and intervening
+poles. With regular initial data, \code{fi.fast_evaluate}
+can transport supported words across poles. For a genuinely singular endpoint
+or a local Frobenius initial condition, return to \code{fi.evaluate}.
+
+\key{The product system is too large.} Compilation builds a rational system
+by differentiating products of supported factors. The default limit is
+10,000 states. Split unrelated words or use the general evaluator for
+quotients and inverse powers of period entries. Inspect the size before
+raising any limit.
+
+\key{Results disagree.} Compare exact inputs, path, branch, ordering and
+regularisation. Follow the refinement test on \go{precision}. If only a
+saved table fails, check its labels, input version and domain first.
+
+\topic{Reference}{sources}{Examples and further reading}
+\lead{The manual sources include the programs used for the printed examples.
+Place the manual directory under \code{docs/} in the FrobInt source tree.
+Run the examples from the package root.}
+
+\sub{Example files in \code{docs/manual/examples/}}
+\begin{tabularx}{\linewidth}{@{}L{40mm}Y@{}}
+\toprule
+\key{File} & \key{What it checks or demonstrates}\\
+\midrule
+\code{first.py}, \code{first.m} & The dilogarithm, elliptic endpoint and branch conventions.
+The Wolfram file also checks two differential systems.\\
+\code{letters.m} & Periods, implicit roots, path dependence and symbolic reductions.\\
+\code{period.py} & A custom scalar equation with regular initial data.\\
+\code{check.py} & A repeated solve with changed precision and step size.\\
+\code{reuse.py}, \code{reuse.m} & Compilation and batch queries with the native worker.
+The Python example saves and reopens a word expansion.\\
+\code{accuracy.py} & The three general benchmarks on \go{scalar}.\\
+\code{vertical.py} & Optional SIDIS computation with matching external
+\code{canon26} inputs and a native worker.\\
+\code{surface.py} & Optional table query with a prepared R0650.0 factored surface.\\
+\bottomrule
+\end{tabularx}
+\begin{lstlisting}
+python docs/manual/examples/first.py
+math -noinit -script docs/manual/examples/first.m
+\end{lstlisting}
+Use the release files \code{FAST.md} and \code{GRID.md} for the SIDIS
+data layout and build commands. The recorded comparisons on
+\go{sidis} and \go{tables} are in \code{benchmarks/v27/}, including
+\code{lines-shipping.json}, \code{endpoints/summary.json} and the
+\code{factored}, \code{scan} and \code{precise} reports.
+
+\sub{Reporting a calculation}
+Give the FrobInt version, alphabet or equations, initial data, path and
+branch convention. State the requested precision and the largest discrepancy
+against a separately specified reference. For a timing include the hardware,
+number of points, output precision and whether setup and file loading
+are counted.
+
+\sub{Mathematical background}
+{\small
+\href{https://doi.org/10.1090/S0002-9904-1977-14320-6}{K.-T. Chen,
+\emph{Iterated path integrals}} (1977). Path composition and shuffle
+identities. Check the word-order convention when translating a formula.
+
+\href{https://dlmf.nist.gov/2.7}{NIST DLMF \S2.7},
+\href{https://dlmf.nist.gov/19.4}{\S19.4} and
+\href{https://dlmf.nist.gov/25.12}{\S25.12}. Local series, elliptic
+differential equations and polylogarithms. Convert the DLMF elliptic
+modulus \(k\) to \(m=k^2\) for this guide.
+
+\href{https://arxiv.org/abs/1101.4497}{M. Deneufch\^atel et al.,
+\emph{Independence of hyperlogarithms over function fields via algebraic
+combinatorics}}. Conditions for independence of words.
+
+\href{https://arxiv.org/abs/1407.1822}{J. Ablinger et al.,
+\emph{Iterated Binomial Sums and their Associated Iterated Integrals}}.
+Examples of root-valued alphabets.
+
+\href{https://arxiv.org/abs/1611.02831}{F. Johansson on \emph{Arb and midpoint-radius interval arithmetic}}.
+Background on the arithmetic used for complex balls.\par}

@@ -1,0 +1,15 @@
+{
+  "digits": 40,
+  "lift_dimension": 16,
+  "charts": 6,
+  "rows": 4,
+  "setup": 0.05968674272298813,
+  "checks": 23,
+  "original_total": 0.08212914317846298,
+  "compiled_median_total": 0.0011449381709098816,
+  "maximum_absolute": 3.0400285072923833e-51,
+  "grid": 5000,
+  "many_per_point": 5.0106916576623916e-05,
+  "array_per_point": 1.7447699606418608e-05,
+  "maximum_absolute_array": 1.1102230246251565e-16
+}

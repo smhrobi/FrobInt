@@ -1,0 +1,9 @@
+word                                        D=16        D=30       D=100       D=300      D=1000
+W1 (w2, two roots)                        0.49 ms      1.10 ms      4.28 ms     21.77 ms    326.89 ms
+W2 (w4, two roots)                        1.52 ms      4.17 ms     17.79 ms     97.78 ms   1503.18 ms
+W3 (w2, elliptic)                         1.16 ms      2.93 ms     12.37 ms     74.03 ms   1034.59 ms
+W4 (w3, elliptic)                         1.33 ms      3.48 ms     14.91 ms     86.44 ms   1217.94 ms
+W5 (w4, genus 2 + quadratic)              1.22 ms      3.82 ms     17.76 ms    121.78 ms   1794.03 ms
+P1 = G(-2,-1,0,-3;1/2)                    0.71 ms      1.71 ms      6.85 ms     35.83 ms    514.86 ms
+P2 = G(-2,-1,0,3/10;7/10)                 2.73 ms      8.74 ms     37.98 ms    234.40 ms   3627.52 ms
+P3 = G(1,0,-1,1/2,0,2;9/10) (w6)          3.91 ms     12.18 ms     54.14 ms    320.91 ms   4937.51 ms

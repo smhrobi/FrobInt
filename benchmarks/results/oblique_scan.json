@@ -1,0 +1,30 @@
+{
+  "start": [
+    "73/684",
+    "507/1535"
+  ],
+  "end": [
+    "203/1889",
+    "183/406"
+  ],
+  "unit": "P01",
+  "packed_bytes": 32277477,
+  "stores": 32,
+  "seconds_setup": 2.6848436556756496,
+  "seconds_first": 0.027394700795412064,
+  "peak_rss_kib": 332360,
+  "queries": 100,
+  "singular_chart_hits": 379,
+  "median": 0.033277902752161026,
+  "p95": 0.042078204452991486,
+  "seconds": 3.5234144181013107,
+  "count": 1341,
+  "masters": 349,
+  "scaled_digits": 48.354,
+  "master_digits": 48.91,
+  "relative_digits_nonzero": 48.354,
+  "worst": [
+    "R0072.7",
+    "2"
+  ]
+}

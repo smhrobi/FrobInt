@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "FrobInt"
+version = "2.7.0rc1"
+description = "Iterated integrals and rational differential systems by Frobenius series"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Syed Mehedi Hasan" }]
+dependencies = ["python-flint==0.9.0", "numpy>=1.26,<3"]
+keywords = ["iterated integrals", "Frobenius series", "Feynman integrals", "polylogarithms"]
+
+[project.urls]
+Repository = "https://github.com/smhrobi/FrobInt"
+Documentation = "https://github.com/smhrobi/FrobInt/blob/main/docs/FrobInt.pdf"
+Issues = "https://github.com/smhrobi/FrobInt/issues"
+
+[tool.setuptools]
+packages = ["frobint"]
+package-dir = {frobint = "engine_py"}

@@ -1,0 +1,10 @@
+test_mma rc=0 27 tests, 0 failures
+test_mma2 rc=0 26 tests, 0 failures
+test_mma3 rc=0 8 tests, 0 failures
+test_mma4 rc=0 5 tests, 0 failures
+test_mma5 rc=0 8 tests, 0 failures
+test_mma6 rc=0 22 tests, 0 failures
+test_mma7 rc=0 105 tests, 0 failures
+test_mma8 rc=0 30 tests, 0 failures
+test_mma9 rc=0 14 tests, 0 failures
+test_mma10 rc=0 4 tests, 0 failures

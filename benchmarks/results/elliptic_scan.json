@@ -1,0 +1,30 @@
+{
+  "start": [
+    "8/13",
+    "2/7"
+  ],
+  "end": [
+    "8/13",
+    "321709829461/765480786533"
+  ],
+  "unit": "SR2_8o13",
+  "packed_bytes": 102043238,
+  "stores": 32,
+  "seconds_setup": 7.665037490427494,
+  "seconds_first": 0.016102056950330734,
+  "peak_rss_kib": 922468,
+  "queries": 100,
+  "singular_chart_hits": 451,
+  "median": 0.023919282481074333,
+  "p95": 0.05387720465660095,
+  "seconds": 2.8003744073212147,
+  "count": 1110,
+  "masters": 280,
+  "scaled_digits": 51.392,
+  "master_digits": 51.392,
+  "relative_digits_nonzero": 51.392,
+  "worst": [
+    "V0277.2",
+    "1"
+  ]
+}

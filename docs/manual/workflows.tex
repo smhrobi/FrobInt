@@ -1,0 +1,282 @@
+\topic{Wolfram Language}{symbolic}{Symbolic calculations}
+\lead{Keep an endpoint or a letter symbolic to work with the function itself.
+Insert numerical parameters only when you are ready to choose a precision.}
+
+\sub{Differentiate a moving letter}
+\snippet{first.m}{24}{27}
+For \(0<xy<1\) and \(x,y>0\), the inner integral is \(\log(1-ty)\).
+Consequently \(f=-\Li_2(xy)\) and the two derivatives are
+\[
+  \frac{\partial f}{\partial x}=\frac{I_{0\to x}(1/y)}{x},
+  \qquad
+  \frac{\partial f}{\partial y}=\frac{I_{0\to x}(1/y)}{y}.
+\]
+Use \code{D} for endpoint derivatives. Use \code{FrobIntD} when the
+parameter also occurs inside a letter. For a sum of words
+\code{FrobIntN} groups calls on the same path to reuse their common suffixes.
+When a root has changed sheet, retain the continued \code{FrobIntRoot}
+factors. For other powers and special functions inspect any principal
+values introduced by symbolic differentiation.
+
+\sub{Reduce the kernels}
+\snippet{letters.m}{12}{14}
+Partial fractions give \(1/[(t+1)(t+2)]=1/(t+1)-1/(t+2)\), so the
+last call gives zero. \code{FrobIntKernelReduce} separates basis letters
+and a primitive whose derivative completes the kernel. Inside a word,
+\code{FrobIntReduce} uses integration by parts to lower the length of
+terms containing such derivatives. \code{FrobIntShuffle} expands products
+on a common path.
+
+This reduction covers rational functions and square roots of polynomials
+in one variable. The eliminated primitives must be finite at the base.
+Words outside these conditions can remain unchanged. An unreduced
+expression alone cannot decide whether a function vanishes.
+
+\sub{Search for constants}
+\snippet{first.m}{28}{29}
+The returned relation \((12,1,-6)\) means
+\(12v+\pi^2-6\log^2 2=0\) for the value \(v\) on the cover.
+The routine first looks for an integer relation and then reevaluates it,
+here at 100 digits. Pass the original expression so it can be reevaluated.
+\code{FrobIntConstants[w]} supplies one candidate basis at weight \(w\).
+
+\aside{How to read a match.}{A small residual suggests a formula. A proof
+needs a separate argument, for example matching the derivatives,
+branches and a boundary value throughout the domain of interest.}
+
+\topic{Wolfram Language}{systems}{Differential systems}
+\lead{Solve for the coefficients of a parameter expansion without first
+expressing every coefficient as a separate integral. The order index comes
+before the component index.}
+
+\sub{A system proportional to the expansion parameter}
+For constant matrices \(M_j\) and letters \(\omega_j\), write
+\[
+  \dd g=\epsilon\sum_j M_j\omega_j\,g,\qquad
+  g=\sum_{n=0}^N \epsilon^n g_n+O(\epsilon^{N+1}).
+\]
+With \(g(0)=1\) and the single kernel \(1/(1+t)\) the solution is
+\((1+t)^\epsilon\). In the call below the outer list contains one matrix
+and the letter list contains the pole \(-1\).
+\snippet{first.m}{31}{31}
+The four one-component vectors at \(t=1\) contain \(1,\log 2\),
+\(\log^2(2)/2\) and \(\log^3(2)/6\), respectively.
+For an order-independent starting vector the higher initial orders are zero.
+
+\sub{An elliptic system at order zero}
+For \(g'=A(t,\epsilon)g\), supply a matrix polynomial in \(\epsilon\)
+through the required order, with a rational \(A_0(t)\) at order zero.
+Use a regular base point and regular corners. The coefficient equation is
+\[
+ g_n'=A_0 g_n+\sum_{j=1}^n A_jg_{n-j}.
+\]
+The complete elliptic integral obeys
+\(t(1-t)K''+(1-2t)K'-K/4=0\).
+Choose \(g(1/4)=(K(1/4),K'(1/4))^{\mathsf T}\), and add an
+\(\epsilon\)-dependent scalar multiple of the identity.
+\snippet{first.m}{32}{37}
+The additional term commutes with the period system, so its only effect is
+a factor \(((1+t)/(1+1/4))^\epsilon\). At the final point the expected
+coefficient vectors are
+\[
+ h_n=\frac{\log^n(4/3)}{n!}
+       \begin{pmatrix} K(2/3)\\ K'(2/3)\end{pmatrix},
+ \qquad n=0,1,2.
+\]
+Thus \code{h[[2,1]]} should begin \(0.583695159598685\ldots\).
+The full example checks all six entries. For a multivariable system supply
+the list of matrices in coordinate order and a path of vectors. The solver
+pulls the differential system back to each segment.
+
+\topic{Numerical workflows}{python}{Python states and letters}
+\lead{The Python API exposes the differential system. This lets you share
+inner integrals across several words and choose exactly which states to save.}
+
+\sub{The five inputs to a word calculation}
+\begin{lstlisting}
+r = fi.evaluate(radicands, letters, rows, path, digits=40)
+\end{lstlisting}
+\begin{tabularx}{\linewidth}{@{}L{28mm}Y@{}}
+\toprule
+\key{Input} & \key{Interpretation}\\
+\midrule
+\code{radicands} & Polynomial coefficient lists in ascending powers,
+with the constant term first.\\
+\code{letters} & An ordered alphabet. For example, \code{fi.rat(-1)}
+means \(1/(1+t)\), while \code{fi.root(0)} uses radicand zero.\\
+\code{rows} & State equations. \code{fi.word_rows([0,1])} refers to
+letter indices, irrespective of the numerical pole locations.\\
+\code{path} & Base, optional intermediate points and final point.
+Use exact input such as \code{[0,"1/2"]}.\\
+\code{digits} & Requested decimal precision. The returned state vector is
+\code{r.values}. Keep adequate precision for later calculations.\\
+\bottomrule
+\end{tabularx}
+
+\sub{Several words in one call}
+After the imports on \go{first}, use the alphabet \code{[fi.rat(0), fi.rat(1)]}.
+Here \code{trie_rows} constructs the four states illustrated on \go{method}.
+\snippet{first.py}{14}{18}
+The returned indices are \code{[2,3]}. State zero is the constant \(1\).
+For a single word of length \(n\), \code{word_rows} puts the suffix of length
+\(j\) in state \(j\). For several words always use the indices returned
+by \code{trie_rows}. The second integral above is \(0.214072370866706\ldots\).
+
+\sub{Encode a polynomial exactly}
+\snippet{first.py}{21}{25}
+The list represents \(1-\tfrac43t^2+\tfrac13t^4\).
+The output agrees with \(K(1/3)\) on \go{first}.
+For a rational kernel use \code{fi.ker(num,den)} with the same coefficient
+order for the numerator and denominator. For example,
+\code{fi.ker([1,2],[1,0,1])} represents \((1+2t)/(1+t^2)\).
+
+\topic{Numerical workflows}{period}{Defining a period}
+\lead{A scalar differential equation and initial derivatives can supply a
+new kernel. Use this route when a period is known by its equation and
+a branch has already been fixed by boundary data.}
+
+\sub{Integrating the derivative of an elliptic period}
+Use the same \(K(t)\) as on \go{systems}. Multiply its equation by four
+and arrange the coefficients in increasing derivative order.
+\[
+ \underbrace{-1}_{P_0} K+
+ \underbrace{(4-8t)}_{P_1}K'+
+ \underbrace{(4t-4t^2)}_{P_2}K''=0.
+\]
+At \(a=1/4\) the leading coefficient is nonzero. Supply \(K(a)\)
+and \(K'(a)\) as the two initial values. For this demonstration the
+kernel is \(K'\), so the resulting integral has a direct check.
+\snippet{period.py}{2}{15}
+The equation object consists of the list \([P_0,P_1,P_2]\), its
+initial coordinate and the vector of ordinary derivatives. The triple
+\code{(0,1,1)} means scalar function zero, derivative one, raised to
+power one. Choosing \code{(0,0,1)} would integrate \(K\) itself.
+The calculated difference \(K(2/3)-K(1/4)\) starts with
+\(0.343208747936219\ldots\).
+
+\sub{When the period is a matrix}
+For a rational system \(Y'=A(t)Y/d(t)\), use
+\code{fi.MatAtom(A,d,point,values)} and supply the resulting object
+in the \code{mat} list of \code{evaluate}. In a kernel,
+\code{mats=[(0,1,0,1)]} denotes the entry in row one, column zero of
+matrix zero, to the first power. All indices start at zero.
+With \code{adjoint=True}, the solution satisfies \(Z'=-ZA/d\). With a square fundamental
+matrix and \(Z(a)=Y(a)^{-1}\), differentiating \(ZY\) shows that the
+inverse is preserved along the path.
+
+\aside{Singular initial data.}{The general evaluator also accepts
+\code{local=True} for scalar or matrix objects with a supported local
+basis. The entries then specify Frobenius coefficients. Use
+\code{tests/test_local.py} to check the normalisation before converting
+boundary data from another basis.}
+
+\topic{Numerical workflows}{reuse}{Reusing an expansion}
+\lead{When only the endpoint changes, save the local Taylor coefficients
+on a regular interval. Each new query then amounts to polynomial evaluation.
+Building the expansion requires the native worker.}
+
+\sub{Python}
+Take the word \((-1,-1)\). It equals \(\tfrac12\log^2(1+x)\), which
+makes a convenient test of a saved expansion. Letter zero in our one-letter
+alphabet has pole \(-1\). The complete word occupies state two.
+\snippet{reuse.py}{2}{20}
+The scalar query returns a list of selected states. Its first entry begins
+\(0.0822009769465827\ldots\). The batch has one row per point.
+Use \code{many} for multiprecision output and \code{array} for a NumPy
+\code{complex128} matrix. Save to a fresh filename to keep the expansion
+between sessions. This example uses a temporary directory for the round trip.
+
+\sub{Wolfram Language}
+\snippet{reuse.m}{2}{7}
+The column list \texttt{\{2\}} selects the second requested word.
+The result has two rows and one column. The handle belongs to the current
+worker. To reuse it later, call \code{FrobIntSave[h,path]} before closing
+it, then \code{FrobIntOpen[path]} in the new session.
+
+\aside{When to compile.}{Choose a nonempty final interval with ordinary
+endpoints and no intervening pole. Earlier segments may include detours.
+Keep the same alphabet, initial data and sheet. Compilation compares
+two expansions at ends and midpoints of their local intervals. A change
+of path, input data or accuracy target calls for a new build.}
+
+\topic{Numerical workflows}{line}{Solving a rational system}
+\lead{For a real rational path and a known system \(Y'=M(u)Y\), the native
+solver can sample many positions during one continuation. No word construction
+is required.}
+
+\sub{A system with a pole}
+Consider the initial-value problem
+\[
+  Y'=\begin{pmatrix}0&0\\1/u&0\end{pmatrix}Y,\qquad
+  Y(-1)=\begin{pmatrix}1\\0\end{pmatrix}.
+\]
+Each matrix row is a list of triples \code{(column,numerator,denominator)}.
+Polynomials use ascending powers of \(u\). Here \code{[0,1]} represents
+\(u\), so the second row multiplies state zero by \(1/u\).
+\snippet{reuse.py}{4}{6}
+\snippet{reuse.py}{24}{31}
+The selected component is \(\int_{-1}^u \dd s/s\).
+At \(-1/4\) it equals \(-\log4\), at \(1/8\) it is
+\(-\log8-\ii\pi\), and at \(1\) it is \(-\ii\pi\).
+The sample is keyed first by exact coordinate and then by component.
+The two ones in \code{r.values[1][1]} have different meanings.
+Each value is a real and imaginary string pair. Convert it inside a
+high-precision context.
+
+\sub{Choose the right numerical check}
+\code{sample} sorts and deduplicates coordinates and follows at most one
+path on each side of the base. It uses a series-tail test. It can evaluate
+many points within the same Taylor step. Avoid singular coordinates.
+
+\code{checked} repeats an endpoint solve with ten more requested digits,
+more guard precision and a changed candidate step ratio. It compares all
+states, returns the higher-precision solution and the agreement score,
+and raises an exception if the target is missed. Checking the endpoint
+alone leaves intermediate samples untested.
+
+\aside{The side is explicit.}{For this real-line API, \code{side=1} passes
+above and \code{side=-1} passes below in the complex \(u\)-plane. The
+word interface uses \code{bow="below"} by default, relative to the direction
+of travel. On this increasing path that default would give \(+\ii\pi\).}
+
+\topic{Numerical workflows}{precision}{Checking precision}
+\lead{Set an accuracy target for the final observable. Check the continuation,
+the input data and any interpolation separately. Each can limit the answer.}
+
+\sub{A repeatable comparison}
+For a trial value \(v\) and a reference \(w\), define the scaled discrepancy
+and the corresponding decimal agreement by
+\[
+  \delta(v,w)=\frac{|v-w|}{\max(1,|w|)},\qquad
+  d=-\log_{10}\max_j\delta(v_j,w_j).
+\]
+Here \(j\) runs through the components being checked. Below magnitude one,
+the test measures absolute accuracy. Above one, it measures relative accuracy.
+State the scale when reporting digits, especially for small coefficients.
+\snippet{check.py}{2}{13}
+Both calculations follow the same sheet. The second assertion adds a check
+against a known value. A change of side would change the integral itself.
+
+\sub{A procedure for a new problem}
+\key{1\quad Check a small case.} Use a closed form, a boundary condition,
+a reversed path or a split at an ordinary point. Check a point near the
+hardest singularity as well as an interior point.
+
+\key{2\quad Repeat the transport.} Increase the working precision and
+change the step ratio. Compare each component or Laurent order separately.
+Inspect \code{FrobIntInfo[]} or the Python result's \code{error} and
+\code{steps}. Agreement under refinement is empirical evidence.
+
+\key{3\quad Perturb the input.} For a linear system with transport matrix
+\(U\), changing an initial value by \(\Delta Y_0\) changes the result by
+\(U\Delta Y_0\). Solve with those perturbations to estimate sensitivity.
+No extra arithmetic precision can recover unknown input digits.
+
+\key{4\quad Validate reuse.} Compare saved expansions and tables with
+direct solutions at fresh points. Include panel boundaries and regions
+of cancellation. Keep the requested output precision in the comparison.
+
+\aside{Interpreting a radius.}{The \code{acb} radius describes represented
+arithmetic. It need not contain truncation, boundary, branch or interpolation
+errors. Wolfram output reports numerical midpoints. A long decimal display
+alone does not certify the calculation.}

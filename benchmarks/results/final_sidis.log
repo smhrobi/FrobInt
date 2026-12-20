@@ -1,0 +1,11 @@
+test_boundary_response (__main__.SIDISTests.test_boundary_response) ... ok
+test_diagonal_and_axes (__main__.SIDISTests.test_diagonal_and_axes) ... ok
+test_expansion (__main__.SIDISTests.test_expansion) ... ok
+test_inventory (__main__.SIDISTests.test_inventory) ... ok
+test_projected_and_packed (__main__.SIDISTests.test_projected_and_packed) ... ok
+test_reduced_targets (__main__.SIDISTests.test_reduced_targets) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 10.479s
+
+OK

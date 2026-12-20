@@ -1,0 +1,6 @@
+word                                                             D=16       D=30      D=100      D=300     D=1000
+cube roots, fifth root, complex power (w4), 1/5 -> 9/10         5.3 ms     15.9 ms     72.8 ms    454.6 ms   7443.2 ms
+the same from 0 to 1 (singular end points)                      5.0 ms     13.8 ms     59.4 ms    342.9 ms   5604.8 ms
+K(t), root, pole, K sqrt/(t+2) (w4), 1/4 -> 9/10                3.8 ms      9.2 ms     35.6 ms    186.6 ms   2622.6 ms
+the same from 0 to 1 (log of K at 1)                            7.6 ms     14.8 ms     50.1 ms    272.0 ms   2975.0 ms
+1/(t(1-t)K^2), K, pole (w3), 1/4 -> 2/3                         1.9 ms      4.5 ms     20.2 ms    122.5 ms   1377.8 ms

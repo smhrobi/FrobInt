@@ -1,0 +1,264 @@
+\topic{Mathematical conventions}{words}{Words and their identities}
+\lead{A letter names a differential one-form. A word orders the integrations.
+The path supplies the endpoints, orientation and branch information.}
+
+Let \(\gamma\colon[0,1]\to U\) be piecewise smooth and write
+\(\gamma^*\omega_a=f_a(s)\,\dd s\). In one variable
+\(\omega_a=k_a(t)\,\dd t\), so
+\(f_a(s)=k_a(\gamma(s))\gamma'(s)\).
+For a word \(w=(a_1,\ldots,a_n)\), FrobInt uses
+\[
+ I_\gamma(w)=\int_{0<s_n<\cdots<s_1<1}
+ \prod_{j=1}^n f_{a_j}(s_j)\,\dd s_1\cdots\dd s_n,
+ \qquad I_\gamma(\varnothing)=1.
+\]
+We call \(n\) the length of the word. With \(k_a(t)=1/(t-a)\)
+and base point zero the result is the generalized polylogarithm
+\(G(a_1,\ldots,a_n;x)\). The formulas below assume regular endpoints
+and compatible analytic continuation of the letters.
+
+\sub{Endpoint derivatives}
+Write \(I_{b\to x}\) for the integral along a fixed contour with local endpoint
+variations. If the letters have no separate dependence on \(b,x\), then
+\begin{align*}
+ \partial_x I_{b\to x}(a_1,\ldots,a_n)
+   &= k_{a_1}(x)\,I_{b\to x}(a_2,\ldots,a_n),\\
+ \partial_b I_{b\to x}(a_1,\ldots,a_n)
+   &=-k_{a_n}(b)\,I_{b\to x}(a_1,\ldots,a_{n-1}).
+\end{align*}
+Fixing the largest or smallest integration variable gives these two relations.
+The first explains why many integrals share the same inner states.
+
+\sub{Products, path composition and reversal}
+Partitioning a product of simplices by the relative ordering of their variables
+gives the shuffle rule. The list \(\operatorname{Sh}(u,v)\) contains all interleavings preserving each internal order, counted with multiplicity.
+\[
+ I_\gamma(u) I_\gamma(v)
+ =\sum_{w\in \operatorname{Sh}(u,v)} I_\gamma(w),
+ \qquad I_\gamma(a)^2=2 I_\gamma(a,a).
+\]
+Traverse path \(A\) and then \(B\), continuing all branches at the join.
+The outer letters of the part integrated later belong to \(B\).
+\[
+ I_{A\cdot B}(a_1,\ldots,a_n)
+ =\sum_{j=0}^n I_B(a_1,\ldots,a_j)\,I_A(a_{j+1},\ldots,a_n).
+\]
+Changing \(s\) to \(1-s\) reverses the order and gives
+\(I_{\gamma^{-1}}(a_1,\ldots,a_n)=(-1)^n I_\gamma(a_n,\ldots,a_1)\).
+For a multivalued kernel, start the reverse path on the sheet reached by
+the forward path.
+
+\aside{A useful regression test.}{For a word of length two, split the path at
+an ordinary point and add \(I_A(a,b)+I_B(a)I_A(b)+I_B(a,b)\).
+The cross term detects a swapped letter order. See \go{local} for the
+limitations of finite parts at singular endpoints.}
+
+\topic{Mathematical conventions}{letters}{The kernel alphabet}
+\lead{Read a letter as the integrand multiplying the differential. In the first
+six rows below the differential is \(\dd t\). The final two rows already include it.}
+
+\begin{tabularx}{\linewidth}{@{}L{34mm}L{46mm}Y@{}}
+\toprule
+\key{Letter} & \key{Kernel or form} & \key{Meaning}\\
+\midrule
+\code{a} & \(1/(t-a)\) & Numeric pole location \(a\).\\
+\code{sqrt[p]} & \(1/\sqrt{p(t)}\) & Polynomial radicand.\\
+\code{comb[a,p]} & \(1/[(t-a)\sqrt{p(t)}]\) & Pole and root together.\\
+\code{nsqrt[q,p]} & \(q(t)/\sqrt{p(t)}\) & Rational numerator factor.\\
+\code{ncomb[a,q,p]} & \(q(t)/[(t-a)\sqrt{p(t)}]\) & All three factors.\\
+\code{ker[f]} & \(f(t)\) & An explicit supported function.\\
+\code{dlog[f]} & \(\dd f/f\) & In one or several variables.\\
+\texttt{form[\{f,g\}]} & \(f\,\dd x+g\,\dd y\) & Order follows the path variables.\\
+\bottomrule
+\end{tabularx}
+\par
+Use \code{FrobIntKernel[letter,t]} to inspect a one-variable kernel.
+For example, \code{ker[Sqrt[p]]} multiplies by a square root and
+\code{sqrt[p]} divides by it. The distinction changes endpoint behaviour.
+
+\sub{A period as a letter}
+\snippet{letters.m}{5}{5}
+The inner word integrates to \(\log(1+t)\). The outer integral is therefore
+\(\int_0^{1/2} K(t)\log(1+t)\,\dd t=0.187982947253926\ldots\).
+The engine continues the period by its differential equation.
+A function satisfying a linear differential equation with polynomial
+coefficients is called holonomic. Supported examples include
+\code{EllipticK}, \code{BesselJ[0,t]}, \code{Log} and hypergeometric functions.
+
+\sub{An implicitly defined branch}
+\snippet{letters.m}{6}{7}
+At \(t=0\) the polynomial is \(u^3+1\). The seed selects the nearest
+root, \(-1\). The integral over the resulting branch is
+\(-0.458551155898110\ldots\). Choose a seed that selects just one root.
+
+\sub{What can be supplied}
+The general interface handles rational expressions in supported functions,
+algebraic branches and numerical powers of polynomials. A numerical callback
+alone supplies too little information for the recurrences. Expressions such as
+\code{Gamma[t]} and \code{Sqrt[EllipticK[t]]} are outside this class.
+Avoid zeros of functional denominators along the contour. The solver may
+only discover them as the admissible step shrinks.
+
+\topic{Mathematical conventions}{paths}{Paths and branches}
+\lead{Two paths with the same endpoints can give different answers.
+Always record the waypoints and the prescription at each pole.}
+
+\sub{Passing a simple pole}
+\snippet{first.m}{13}{15}
+\begin{center}
+\begin{tikzpicture}[x=4.2cm,y=1.0cm,>=Stealth,font=\sffamily\small]
+\draw[rulegray,->] (-.15,0)--(2.24,0) node[right,muted] {\(t\)};
+\draw[ink,very thick,->] (0,0)--(.44,0);
+\draw[ink,very thick] (.44,0)--(.76,0);
+\draw[ink,very thick,->] (1.24,0)--(1.72,0);
+\draw[ink,very thick] (1.72,0)--(2,0);
+\draw[sea,very thick,->] (.76,0) arc(180:90:.24 and 1);
+\draw[sea,very thick] (1,1) arc(90:0:.24 and 1);
+\draw[rust,very thick,->] (.76,0) arc(180:270:.24 and 1);
+\draw[rust,very thick] (1,-1) arc(270:360:.24 and 1);
+\fill[ink] (0,0) circle (1.7pt) node[below=4pt]{\(0\)};
+\fill[ink] (2,0) circle (1.7pt) node[below=4pt]{\(2\)};
+\fill[rust] (1,0) circle (2.1pt) node[below=2pt]{\(1\)};
+\node[sea,anchor=west] at (1.18,1) {Above\quad \(-\ii\pi\)};
+\node[rust,anchor=west] at (1.18,-1) {Below\quad \(+\ii\pi\)};
+\end{tikzpicture}
+\end{center}
+For \(t=1+\rho\ee^{\ii\theta}\), the pole contributes
+\(\dd t/(t-1)=\ii\,\dd\theta\). The upper arc runs from \(\pi\) to zero
+and the lower arc from \(-\pi\) to zero. The real pieces cancel.
+The default \code{"Below"} uses a displacement \(-\ii0\) times the
+direction of travel. The diagram assumes increasing real \(t\).
+
+\sub{Tracking a root}
+Powers begin with the principal logarithm at the base, or just after
+departure if the radicand vanishes there. Analytic continuation then fixes
+the branch. In the following closed path the square root changes sign.
+\snippet{letters.m}{10}{10}
+The answer is \(-1\). Evaluating a fresh principal square root at \(1\)
+would lose the winding. Specify intermediate points as
+\texttt{\{t,b,p1,p2,x\}}. With \code{"AllPoints" -> True} the result
+includes the base and the successive vertices.
+
+\sub{One-forms in several variables}
+On a segment \(X(s)=P+s(Q-P)\), the form \(\sum_i f_i\,\dd x_i\)
+pulls back to \(\sum_i f_i(X(s))(Q_i-P_i)\,\dd s\).
+\snippet{first.m}{18}{22}
+The form \(y\,\dd x\) gives \(0\) along the bottom and right edges,
+and \(1\) along the left and top edges. Specifying an endpoint alone
+does not determine the integral of a general one-form.
+
+\aside{Corners in several variables.}{Powers and algebraic functions are
+continued. The Wolfram interface reinitialises special functions on their
+principal branches at corners in several variables. Check each segment
+if a period must stay on another sheet.}
+
+\topic{Mathematical conventions}{local}{Singular endpoints}
+\lead{A finite limit, a regularised value and an expansion are different
+outputs. Inspect the local series before assigning a physical meaning to
+a number returned at a singularity.}
+
+\sub{Local coordinates}
+For a regular expansion point \(c\), the coordinate is \(u=t-c\).
+At a finite singular endpoint use \(u=(t-c)/w\), where \(w\) is the unit
+direction from \(c\) back along the final segment. Approaching \(1\) from
+the left gives \(u=1-t>0\). At infinity the convention is \(u=w/t\),
+with \(w\) along the outgoing ray.
+
+\snippet{first.m}{16}{16}
+For this example the numerical coefficients match the following expansion.
+\[
+ -\Li_2(1-u)=-\frac{\pi^2}{6}+u(1-\log u)
+ +u^2\left(\frac14-\frac12\log u\right)
+ +O(u^3\log u).
+\]
+Differentiate in \(u\) to get \(-\log u/(1-u)\), expand the geometric
+series and integrate. The limiting value at \(u=0\) fixes the constant.
+The order argument bounds the power of \(u\) retained. Fractional powers
+and logarithms can occur at the same endpoint.
+
+\sub{The constant-term prescription}
+For a singular endpoint the evaluator extracts the coefficient of
+\(u^0(\log u)^0\) in the chosen local expansion. If the ordinary limit
+exists it gives that value in the usual convergent examples. If the integral
+diverges, specify the prescription and coordinate when quoting the result.
+At the base point the convention gives
+\[
+ G(0;x)=\log x,\qquad
+ G(\underbrace{0,\ldots,0}_{n};x)=\frac{\log^n x}{n!}.
+\]
+\snippet{letters.m}{8}{8}
+At \(x=1/2\) this gives \(0.2402265069591007\ldots\).
+Logarithmic divergences admit the compatible shuffle regularisation.
+With negative powers, cross terms can change the constant. For example,
+the finite parts of \(u^{-1}\) and \(u\) both vanish while their product
+is \(1\). Multiplying separately extracted constants loses this term.
+
+\sub{Infinity as an endpoint}
+\snippet{first.m}{11}{11}
+Putting \(t=v^2\) gives \(2\int_0^\infty \dd v/(1+v^2)=\pi\).
+The interface accepts \code{Infinity}, \code{-Infinity} and
+\code{DirectedInfinity[z]} at the end of a path. Choose a finite base point.
+
+\topic{Mathematical conventions}{method}{How the solver works}
+\lead{A nested integral becomes a triangular system of first-order differential
+equations. The engine advances local solutions from one centre to the next.}
+
+\sub{One state per distinct suffix}
+The empty word supplies \(Y_\varnothing=1\). For each nonempty suffix
+\(av\), introduce \(Y_{av}=I_{b\to t}(a,v)\) and solve
+\(Y_{av}'=k_aY_v\). At a regular base the nonempty states start at zero.
+Here the words \((0,1)\) and \((1,0,1)\) share the entire shorter word.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,>=Stealth,
+ box/.style={fill=codebg,draw=rulegray,rounded corners=3pt,minimum width=2.1cm,
+ minimum height=.88cm,text=ink},
+ arr/.style={->,sea,thick},font=\small]
+\node[box] (a) at (0,0) {\(1\)};
+\node[box] (b) at (3.85,0) {\(Y_{1}\)};
+\node[box,fill=lightsea] (c) at (7.7,0) {\(Y_{0,1}\)};
+\node[box,fill=lightsea] (d) at (11.55,0) {\(Y_{1,0,1}\)};
+\draw[arr] (a)--node[above]{\(k_1\)}(b);
+\draw[arr] (b)--node[above]{\(k_0\)}(c);
+\draw[arr] (c)--node[above]{\(k_1\)}(d);
+\end{tikzpicture}
+\end{center}
+\hint{Each arrow means that the derivative of the state on the right equals
+the labelled kernel times the state on the left. The two shaded outputs
+require four states altogether.}
+
+\sub{Ordinary points}
+Consider the rational system \(D(t)Y'=P(t)Y\) with scalar denominator
+\(D\). Write \(D(c+u)=\sum d_j u^j\), \(P(c+u)=\sum P_j u^j\)
+and \(Y(c+u)=\sum y_nu^n\). Equating powers of \(u\) gives
+\[
+ (n+1)d_0 y_{n+1}
+  =\sum_{j=0}^{n}P_jy_{n-j}
+  -\sum_{j=1}^{n} d_j(n-j+1)y_{n-j+1}.
+\]
+Terms beyond each polynomial's degree vanish. When \(d_0\ne0\) the
+right-hand side involves only known vectors. Evaluating a truncated series
+inside its convergence disc supplies the next initial value. Step size,
+precision and truncation all affect the result.
+
+\sub{Regular singular points}
+At a singular centre the ordinary recurrence can fail. A Frobenius expansion
+allows terms of the form
+\[
+ \sum_{\lambda} u^\lambda \sum_{j=0}^{J_\lambda}
+ (\log u)^j \sum_{n\ge0} c_{\lambda j n}u^n.
+\]
+The equation and initial data fix the coefficients. Continuing \(\log u\)
+also fixes \(u^\lambda=\exp(\lambda\log u)\). A loop adds \(2\pi\ii\)
+to the logarithm, explaining both root sign changes and additive jumps.
+This method requires a supported local expansion. General irregular
+singularities need separate analysis.
+
+\sub{Two routes to a numerical value}
+The general evaluator expands the kernels and integrates the resulting
+series. For supported products, the native evaluator can instead add
+states for the products of functions and derivatives that occur under
+differentiation. The result is a larger rational system to which the
+recurrence above applies. In the repeated Python benchmark on \go{bench},
+four requested states lead to a system of dimension 16 and six local
+Taylor expansions. Only the requested output rows need to be saved.

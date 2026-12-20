@@ -1,0 +1,18 @@
+all words up to weight w over 5 letters (2 quadratic roots, 1 elliptic), path 1/5 -> 9/10
+  weight <= 4:    780 words, digits   30:     0.49 s  =  625.0 microseconds per word, error 1e-35
+  weight <= 5:   3905 words, digits   30:     2.43 s  =  621.4 microseconds per word, error 1e-35
+  weight <= 6:  19530 words, digits   30:    12.29 s  =  629.1 microseconds per word, error 1e-35
+  weight <= 5:   3905 words, digits  100:    12.55 s  = 3213.2 microseconds per word, error 1e-105
+  weight <= 5:   3905 words, digits  300:    79.76 s  = 20425.0 microseconds per word, error 1e-305
+one word at hard end points (weight 4, two roots + elliptic), 30 digits
+  ['1/5', '9/10']                          9.89 ms  steps   7  error 1e-40
+  [0, '999999/1000000']                    7.98 ms  steps   8  error 1e-39
+  [0, '1/1000000000000']                   0.42 ms  steps   1  error 1e-56
+  [0, 1000000]                            61.49 ms  steps  70  error 1e-36
+  [0, ('0', '1/10000')]                    0.60 ms  steps   1  error 1e-45
+  ['-1999999/1000000', '-1/1000000']     135.97 ms  steps 112  error 1e-38
+weight 8 and 12, 30 and 300 digits
+  weight  8 digits   30:     9.79 ms  error 1e-40
+  weight  8 digits  300:   305.54 ms  error 1e-310
+  weight 12 digits   30:    14.08 ms  error 1e-37
+  weight 12 digits  300:   418.86 ms  error 1e-308

@@ -1,0 +1,92 @@
+{
+  "key": "R0431.0",
+  "digits": 40,
+  "point": [
+    "8/13",
+    "321709829461/765480786533"
+  ],
+  "interval_end": [
+    "8/13",
+    "17/40"
+  ],
+  "checked": {
+    "seconds": 1.37466574087739,
+    "report": [
+      {
+        "denominators": 40,
+        "polynomials": 2883,
+        "edges": 3429,
+        "width": 33793,
+        "native_build": 0.0386725,
+        "max_degree": 15,
+        "poles": 11,
+        "build": 0.047194480895996094,
+        "steps": 5,
+        "bits": 320,
+        "tail_log2": -304,
+        "agreement": 68.3395202844735,
+        "total": 1.2984557189047337
+      }
+    ],
+    "count": 143,
+    "masters": 37,
+    "scaled_digits": 45.991,
+    "master_digits": 46.146,
+    "relative_digits_nonzero": 45.676,
+    "worst": [
+      "R0072.5",
+      "1"
+    ]
+  },
+  "single": {
+    "seconds": 0.573484268039465,
+    "report": [
+      {
+        "denominators": 40,
+        "polynomials": 2883,
+        "edges": 3429,
+        "width": 33793,
+        "native_build": 0.0392645,
+        "max_degree": 15,
+        "poles": 11,
+        "build": 0.048168107867240906,
+        "steps": 4,
+        "bits": 256,
+        "tail_log2": -296,
+        "agreement": null,
+        "total": 0.49444621428847313
+      }
+    ],
+    "count": 143,
+    "masters": 37,
+    "scaled_digits": 45.991,
+    "master_digits": 46.146,
+    "relative_digits_nonzero": 45.676,
+    "worst": [
+      "R0072.5",
+      "1"
+    ]
+  },
+  "source": "ff91aff7526f9710cf0e37c5e93532ecf8ac60eef7a9666aac09a2b30309d6fc",
+  "boundary": "90d2c9150d41079b14199c47478938f4ce2a9785e40180c0cc49d2eb81bbc650",
+  "archive": {
+    "creation_with_save": 1.8206924758851528,
+    "load": 0.14681437239050865,
+    "bytes": 2408718,
+    "queries": 5000,
+    "seconds": 3.972873255610466,
+    "microseconds_per_query": 794.5746511220932,
+    "internal_digits": 62.36589554025712,
+    "internal_points": 18,
+    "charts": 5,
+    "count": 51,
+    "masters": 13,
+    "scaled_digits": 45.991,
+    "master_digits": 46.146,
+    "relative_digits_nonzero": 45.676,
+    "worst": [
+      "R0072.5",
+      "1"
+    ]
+  }
+}

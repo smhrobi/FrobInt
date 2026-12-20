@@ -1,0 +1,10 @@
+{
+  "key": "R0431.0",
+  "coefficients": 51,
+  "sha256": "f9959bc4e2a7e11fa093f3621e32ee38502d7a54bdfe2f7abb142bdc8a953e5b",
+  "points": 4096,
+  "runs": 5,
+  "batch": 2.991120800288627e-05,
+  "checks": 476,
+  "max_scaled_error": 2.653433028854124e-14
+}

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use FrobInt in your research, please cite the software and report the version and commit you used."
+type: software
+title: "FrobInt"
+authors:
+  - family-names: "Hasan"
+    given-names: "Syed Mehedi"
+version: "2.7.0rc1"
+repository-code: "https://github.com/smhrobi/FrobInt"
+license: GPL-3.0-or-later
+abstract: >-
+  FrobInt evaluates iterated integrals and solves linear differential systems
+  by analytic continuation of local Frobenius series. It provides Wolfram
+  Language and Python interfaces and an optional C++ worker for rational
+  systems and repeated evaluations.
+keywords:
+  - iterated integrals
+  - Frobenius series
+  - Feynman integrals
+  - elliptic integrals
+  - analytic continuation

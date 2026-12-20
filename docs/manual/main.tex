@@ -1,0 +1,144 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,mathtools}
+\usepackage[a4paper,left=22mm,right=22mm,top=23mm,bottom=22mm,
+            headheight=24pt,headsep=7mm,footskip=11mm]{geometry}
+\usepackage{microtype,booktabs,tabularx,array}
+\usepackage{xcolor,graphicx,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{fancyhdr,listings,upquote}
+\usepackage[unicode,pdfencoding=auto,psdextra]{hyperref}
+\definecolor{ink}{HTML}{142F46}
+\definecolor{sea}{HTML}{006C69}
+\definecolor{lightsea}{HTML}{E4F4F0}
+\definecolor{rulegray}{HTML}{CAD8DC}
+\definecolor{codebg}{HTML}{F1F5F7}
+\definecolor{rust}{HTML}{A44521}
+\definecolor{muted}{HTML}{425D6B}
+\definecolor{body}{HTML}{172634}
+\hypersetup{colorlinks=true,linkcolor=sea,urlcolor=sea,citecolor=sea,
+ pdftitle={FrobInt | User manual for 2.7.0rc1},
+ pdfauthor={Syed Mehedi Hasan},
+ pdfsubject={Iterated integrals, analytic continuation and differential systems},
+ pdfkeywords={Frobenius series, elliptic integrals, Wolfram Language, Python, FrobInt},
+ pdfdisplaydoctitle=true,bookmarksopen=true}
+\newcommand{\release}{2.7.0rc1}
+\newcommand{\manualpart}{User manual}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\bfseries\color{ink}FrobInt\quad\textcolor{sea}{\manualpart}}
+\fancyhead[R]{\sffamily\small\color{muted}User manual\quad\textbar\quad\release}
+\fancyfoot[L]{\sffamily\small\color{sea}\hyperlink{contents}{Contents}}
+\fancyfoot[R]{\sffamily\small\color{muted}FrobInt\quad\textcolor{ink}{\bfseries\thepage}}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height 0.6pt\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{1.2em}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.23}
+\raggedbottom
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\key}[1]{\textsf{\textbf{\color{sea}#1}}}
+\newcommand{\go}[1]{\hyperref[#1]{p.\,\pageref*{#1}}}
+\newcommand{\topic}[3]{\clearpage\renewcommand{\manualpart}{#1}%
+  \phantomsection\label{#2}\pdfbookmark[1]{#3}{toc-#2}%
+  {\sffamily\bfseries\fontsize{23}{26}\selectfont\color{ink}#3\par}\vspace{2pt}}
+\newcommand{\lead}[1]{{\sffamily\large\color{muted}\raggedright #1\par}\vspace{3pt}}
+\newcommand{\sub}[1]{\par\addvspace{7pt}\noindent{\sffamily\bfseries\large\color{sea}#1}\par\nobreak}
+\newcommand{\aside}[2]{\par\addvspace{7pt}\begingroup
+  \setlength{\fboxsep}{9pt}\noindent\colorbox{lightsea}{%
+  \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}\small
+  \key{#1}\enspace #2\end{minipage}}\par\endgroup}
+\newcommand{\hint}[1]{\par{\sffamily\small\color{muted}\raggedright #1\par}}
+\newcommand{\tocrow}[2]{\hyperref[#1]{#2}\hfill{\bfseries\color{sea}\pageref{#1}}\par}
+\newcommand{\ds}{\displaystyle}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\ii}{\mathrm{i}}
+\newcommand{\ee}{\mathrm{e}}
+\DeclareMathOperator{\Li}{Li}
+\lstset{basicstyle=\ttfamily\small\color{ink},backgroundcolor=\color{codebg},
+ columns=fullflexible,keepspaces=true,showstringspaces=false,upquote=true,
+ frame=single,rulecolor=\color{codebg},framerule=0pt,framesep=6pt,
+ xleftmargin=6pt,xrightmargin=6pt,aboveskip=9pt,belowskip=8pt,
+ breaklines=false,tabsize=4}
+\newcommand{\snippet}[3]{\lstinputlisting[firstline=#2,lastline=#3]{examples/#1}}
+\begin{document}
+\color{body}
+\thispagestyle{empty}
+\hypertarget{contents}{}\pdfbookmark[0]{FrobInt user manual}{guide}
+{\sffamily\bfseries\color{sea}USER MANUAL\hfill RELEASE CANDIDATE\quad\release\par}
+\vspace{7mm}
+{\sffamily\bfseries\fontsize{50}{52}\selectfont\color{ink}FrobInt\par}
+\vspace{1mm}
+{\sffamily\fontsize{20}{23}\selectfont\color{sea}Iterated integrals by Frobenius series\par}
+\vspace{2mm}
+{\sffamily\large Syed Mehedi Hasan\hfill December 2026\par}
+\vspace{4mm}
+{\color{rulegray}\hrule height 0.8pt}
+\vspace{4mm}
+\lead{FrobInt evaluates nested integrals along a specified path and solves linear
+differential systems at user-selected precision. It follows branches through
+successive local series. You can use it from the Wolfram Language or Python.}
+
+\sub{A first check on the convention}
+The leftmost letter gives the outermost integral. A number \(a\) stands for the
+kernel \(1/(t-a)\). These two choices fix the sign of a familiar example.
+\[
+ \int_0^{1/2}\frac{\dd t}{t}\int_0^t\frac{\dd u}{u-1}
+ =-\Li_2(1/2)=\frac{\log^2 2}{2}-\frac{\pi^2}{12}
+ =-0.5822405264650125\ldots
+\]
+\begin{lstlisting}
+FrobInt[{0, 1}, {t, 0, 1/2}, "Digits" -> 40]
+\end{lstlisting}
+\hint{Install the package on \go{install}. The same example in both languages is on \go{first}.}
+
+\vspace{3mm}
+{\color{rulegray}\hrule height 0.8pt}
+\vspace{3mm}
+\begin{minipage}[t]{.468\linewidth}
+\sffamily\setlength{\parskip}{4pt}
+\key{Getting started}\par
+\tocrow{install}{Installation and tests}
+\tocrow{first}{Your first integral}
+\medskip
+\key{Mathematical conventions}\par
+\tocrow{words}{Words and their identities}
+\tocrow{letters}{The kernel alphabet}
+\tocrow{paths}{Paths and branches}
+\tocrow{local}{Singular endpoints}
+\tocrow{method}{How the solver works}
+\medskip
+\key{Wolfram Language}\par
+\tocrow{symbolic}{Symbolic calculations}
+\tocrow{systems}{Differential systems}
+\end{minipage}\hfill
+\begin{minipage}[t]{.465\linewidth}
+\sffamily\setlength{\parskip}{4pt}
+\key{Numerical workflows}\par
+\tocrow{python}{Python states and letters}
+\tocrow{period}{Defining a period}
+\tocrow{reuse}{Reusing an expansion}
+\tocrow{line}{Solving a rational system}
+\tocrow{precision}{Checking precision}
+\medskip
+\key{Benchmarks and applications}\par
+\tocrow{scalar}{Single integrals}
+\tocrow{bench}{Repeated integrals}
+\tocrow{sidis}{SIDIS continuation}
+\tocrow{tables}{Two-dimensional tables}
+\medskip
+\key{Reference}\par
+\tocrow{reference}{Options and troubleshooting}
+\tocrow{sources}{Examples and further reading}
+\end{minipage}
+\input{getting-started}
+\input{mathematics}
+\input{workflows}
+\input{benchmarks}
+\input{reference}
+\end{document}
