@@ -27,19 +27,6 @@ If[AssociationQ[h],
   val = FrobIntAt[h,{1/2}][[1,1]];
   check["elliptic letter vs original",Abs[val-FrobInt[{ker[EllipticK[t]]},{t,1/4,1/2},"Digits"->36]]<10^-34];
   FrobIntClose[h]];
-dir = Environment["FROBINT_TEST_STORES"];
-If[StringQ[dir] && DirectoryQ[dir],
-  Do[
-    h = FrobIntOpen[FileNameJoin[{dir, item[[1]]}]];
-    check[item[[1]], AssociationQ[h] && Length[h["Columns"]] == item[[2]] &&
-        Dimensions[FrobIntAt[h, {item[[3]]}, {1,item[[2]]}]] === {1,2}];
-    If[AssociationQ[h],FrobIntClose[h]],
-    {item,{{"elliptic280.fic",1110,{8/13,3/8}},{"R0650.0.fip",22,{3/5,3/10}},{"R0597.0.fis2",34,{1/2,3/10}}}}]];
-If[StringQ[dir] && FileExistsQ[FileNameJoin[{dir, "R0650.0-factored.fis2"}]],
-  h=FrobIntOpen[FileNameJoin[{dir, "R0650.0-factored.fis2"}]];
-  check["factored surface", AssociationQ[h] && Length[h["Columns"]] == 22 &&
-    Dimensions[FrobIntAt[h,{{19/25,457/500},{1/10,1/100}},{1,22}]] === {2,2}];
-  If[AssociationQ[h],FrobIntClose[h]]];
 FrobIntQuit[];
 Print[count, " tests, ", failures, " failures"];
 Exit[If[TrueQ[failures==0 && count>0],0,1]];

@@ -50,7 +50,7 @@ FrobInt. The extra agreement observed here is specific to these cases.
 AMD EPYC 9534 processor, Python 3.12.13, python-flint 0.9.0, FLINT 3.6.0,
 NumPy 2.5.4, g++ 14.2 and Wolfram 14.2.1. The
 \href{\repo/blob/main/docs/manual/results/measurements.json}{measurement file}
-contains raw timings, versions and the release archive digest.}
+contains individual timings and software versions.}
 
 \topic{Benchmarks}{bench}{Repeated integrals}
 \lead{A compiled expansion has a setup cost. To decide whether to reuse one,
@@ -119,108 +119,105 @@ absolute difference after converting the multiprecision results to
 \code{complex128} was \(1.11\times10^{-16}\) to three significant figures.
 This comparison measures the cost of changing arithmetic as well as batching.
 
-\topic{Application study}{sidis}{SIDIS continuation}
-\lead{A release case study follows coupled master integrals for semi-inclusive
-deep-inelastic scattering (SIDIS) at third order beyond leading order.
-The following results require external equations and boundary data.}
+\topic{Benchmarks}{endpoint}{Cancellation near a pole}
+\lead{A polynomial can lose most of its significant digits near a root.
+This test supplies the expanded denominator of a high-order pole and checks
+the solution at 80 rational endpoints against an exact antiderivative.}
 
-\sub{A cancellation problem at small \(\boldsymbol{z'}\)}
-At fixed \(x'=8/13\) the calculation starts from \(z'=2/7\) and uses
-\(B=1-z'\). Near \(B=1\), evaluating the expanded polynomial
-\((1-B)^{20}\) can subtract numbers of order one to obtain a value near
-\(10^{-80}\) when \(z'\) is \(10^{-4}\). Increasing precision after this
-subtraction cannot restore the lost digits.
-
-For \(1/2<\operatorname{Re} B\le1\) the native worker translates the
-integer polynomials exactly to \(B-1\) before rounding. The example then
-has just one term. It also shifts rational centres before converting them
-to working precision. The prescription \(z'+\ii0\) passes below poles in \(B\).
-
-\sub{Measured changes}
-\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
-\toprule
-\key{Workload} & \key{Earlier} & \key{2.7.0rc1} & \key{Ratio}\\
-\midrule
-R0650.0, line 20 including fits & 649.00 s & 114.56 s & \(5.67\times\)\\
-R0650.0, line 28 including fits & 650.00 s & 105.59 s & \(6.16\times\)\\
-V0435.0, 21 points, two passes & 677.57 s & 335.06 s & \(2.02\times\)\\
-\bottomrule
-\end{tabularx}
-\par
-The R0650.0 system contains a K3 sector. Their combined ratio was
-\(1299.00/220.15=5.90\). The comparison used fresh 2.6.0rc2 runs,
-the same initial vectors, 30 requested digits, nine panels and seven
-validation points per panel. Independent higher-precision runs with full
-products cost a further 1,264.67 seconds. The largest scaled difference
-between fitted curves at 129 points per panel was below \(1.74\times10^{-22}\).
-
-The third baseline comes from a historical run. At the smallest
-\(z'=86689575/777671397173\), two-pass agreement in V0435.0 increased
-from 19.86 to 52.36 digits. Agreement with a stored solution increased
-from 38.71 to 51.36 scaled digits. The timings include several changes
-to the solver and cannot isolate a single optimisation.
-
-\aside{Coverage of this branch.}{At 21 points the release compared 1,341
-assigned Laurent coefficients per point across 349 masters in 32 systems,
-giving 28,161 comparisons. Of the 349 masters, 280 carry an elliptic or
-\(\epsilon\)-singular classification. Only a subset involves K3 sectors.
-The weakest agreement was 46.09 digits between passes and 42.67 scaled
-digits against stored values. These figures apply to fixed boundary inputs
-on this branch.}
-
-\sub{Request a vertical sample}
-Set \code{FROBINT_CANON26} to the matching data directory for this optional example.
-\snippet{vertical.py}{2}{9}
-The three-point example uses R0431.0. The archive documents the full 21-point run.
-
-\topic{Application study}{tables}{Two-dimensional tables}
-\lead{A table trades a one-time solve and fit for repeated lookups.
-Time the construction, validate the interpolation and measure the query
-throughput as three separate tasks.}
-
-\sub{Build and check}
-The SIDIS application builds a horizontal solution at \(z'=2/7\) and uses
-it to start 57 vertical lines. On each line it fits Chebyshev polynomials on
-subintervals in \(\log(z'/(1-z'))\). The factored representation removes
-a known power of \(2x'\) before horizontal interpolation and restores it
-when evaluating. The tested domain is
+\sub{Set up the differential equation}
+Take \(Y_0(t)=1\) and \(Y_1(a)=0\), with \(a=1-10^{-4}\). Then
 \[
-  0.1\le x'\le0.98,\qquad 0.01\le z'\le0.9999.
+  Y_1'(t)=\frac{Y_0(t)}{(1-t)^{20}},\qquad
+  Y_1(t)=\frac{(1-t)^{-19}-(1-a)^{-19}}{19}.
 \]
-Use direct continuation below this range. The small-\(z'\) checks on
-\go{sidis} never extrapolated these tables.
+At the starting point the denominator is \(10^{-80}\). The largest
+coefficient in its expanded form is \(184\,756\). Evaluating the expansion
+with ordinary floating-point arithmetic can lose the entire answer.
+The native worker shifts the polynomial about an exact rational centre
+before rounding the coefficients for the local series.
 
+\sub{Sample a full batch}
+Build the native worker as on \go{install}. The script \sourcefile{endpoint.py}
+uses \code{Q} for \code{fractions.Fraction}. The first row is empty since
+\(Y_0'=0\). The second row uses the binomial coefficients in ascending order.
+\begin{lstlisting}
+from fractions import Fraction as Q
+from math import comb
+import frobint as fi
+\end{lstlisting}
+\snippet{endpoint.py}{12}{17}
+\begin{lstlisting}
+rows, start, points = problem()
+with fi.RationalLine.from_matrix(rows, selected=[1]) as line:
+    run = line.checked_sample([1, 0], start, points, digits=40)
+print(run.values[points[-1]][1])
+\end{lstlisting}
+
+\sub{Time and accuracy}
+Run \code{python docs/manual/examples/endpoint.py}. Each call checks the
+selected component at every point with increased precision and a changed
+step ratio. If the results disagree, the solver can repeat the calculation
+without dropping small terms. This example needed two passes.
+
+After one warm-up, the median of five checked batches was \key{7.35 ms}
+on the processor listed on \go{scalar}. The timer excludes construction
+of the worker and reference values. The maximum relative discrepancy
+was below \(1.26\times10^{-61}\), using exact fractions converted to
+FLINT numbers at 90 decimal digits.
+
+\aside{Reading the result.}{The solution grows rapidly and stays away
+from zero, so relative error is informative. Agreement between passes alone
+cannot detect a wrong boundary condition. The formula above tests the
+result independently at each point.}
+
+\topic{Benchmarks}{rectangle}{A two-dimensional integral}
+\lead{When many queries lie inside a smooth region, sample the integral
+on a grid and reuse a polynomial approximation. This example needs only
+the Python installation on \go{install}.}
+
+\sub{Choose the region and the reference}
+On the square \(1/4\leq x,y\leq3/4\), the product \(xy\) stays below one.
+The defining integral of the dilogarithm gives
+\[
+ L(x,y)=-G(0,1;xy)=-\int_0^{xy}\frac{\log(1-u)}{u}\,\mathrm{d}u
+       =\operatorname{Li}_2(xy).
+\]
+Use the iterated integral to build the approximation and FLINT's
+\code{polylog(2)} for an independent evaluation at each test point.
+
+\sub{Build once and query the square}
+In \sourcefile{rectangle.py}, the function receives two exact fractions.
+The outer key names the output and the inner key labels its order. The
+example has one scalar output of order zero.
+\begin{lstlisting}
+import frobint as fi
+\end{lstlisting}
+\snippet{rectangle.py}{12}{21}
+\begin{lstlisting}
+patch = build()
+print(patch.at(("1/2", "1/2"))["Li2"]["0"])
+print(patch.array([("1/4", "1/2"), ("3/4", "1/2")]))
+\end{lstlisting}
+The tensor product uses 24 Chebyshev nodes per axis. The builder checks
+28 additional points and raises an error if the fit fails the requested
+tolerance. Increase the number of nodes or subdivide the square in that case.
+
+\sub{Check a separate grid}
+Run \code{python docs/manual/examples/rectangle.py}. The script compares
+both interfaces on a \(65\times65\) grid including the boundary. The columns
+below give the largest absolute discrepancy on those 4,225 points.
 \begin{center}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llr@{}}
 \toprule
-\key{System} & \key{Masters / orders} & \key{57 lines} & \key{Horizontal} & \key{Max.\ \(\delta\)}\\
+\key{Query} & \key{Reference arithmetic} & \key{Max.\ discrepancy}\\
 \midrule
-R0431.0 & 13 / 51 & 444.94 s & 24.39 s & \(3.44\times10^{-21}\)\\
-R0650.0 & 6 / 22 & 6,328.28 s & 694.60 s & \(2.16\times10^{-17}\)\\
+\code{at} & 65 decimal digits & \(<1.66\times10^{-22}\)\\
+\code{array} & Converted to \code{complex128} & \(<4.45\times10^{-16}\)\\
 \bottomrule
 \end{tabular*}
 \end{center}
-Times sum single-worker elapsed seconds. R0650.0 reused a previously
-computed horizontal solution. Each surface was checked at 218 stored
-points used in selecting the representation and 80 additional points.
-The final column bounds the observed per-order discrepancy on these
-298 points, as defined on \go{precision}.
-
-\sub{Query a prepared surface}
-The optional script \code{surface.py} takes the table filename as its
-first argument. Here \code{s} is the loaded R0650.0 surface. Look up
-the master and Laurent order by label before indexing an array.
-\snippet{surface.py}{6}{11}
-The double-precision array has shape \code{(2,3,22)} in \(x',z'\), column
-order. For a warm \(128\times127\) grid, \code{array_grid} took 20.96 ms,
-\(16.27\times\) faster than querying the same pairs with \code{array}.
-The largest scaled difference at 397 multiprecision probes was below
-\(2.11\times10^{-14}\). At stored precision, \code{at_grid} took 283.54 ms
-on a \(32\times32\) grid. All 22,528 results matched scalar lookups,
-which took 2.549 s. These timings exclude file loading.
-
-\aside{Fit limits.}{For R0650.0, 48 lines passed the 21-digit vertical
-test, six reached 20 digits and three reached 19. The reported table used
-an explicit 19-digit threshold. Interpolation across lines further affects
-accuracy. The two measured systems do not establish a runtime or accuracy
-for the full set of 32 surfaces.}
+Building the patch took \key{246.60 ms}. After one warm-up the median
+of seven full array queries was \key{42.22 ms}, excluding reference checks.
+These examples used NumPy 2.5.5 on the host on \go{scalar}.
+The measured errors apply to the sampled points. Check new regions
+separately, especially near a branch point.

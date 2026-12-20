@@ -1,9 +1,9 @@
-"""States whose Taylor series is exact (a polynomial of low degree, e.g. a constant with an exactly vanishing row) in a
-nilpotent system with a large scale, at high precision (release 2.3).  Before 2.3 the truncation tail of a regular step
-counted the last three STORED coefficients; for a constant series that is its value, and a step was refused whenever
-the value exceeded digits x scale: thousands of attempts, no convergence (found in the N3LO SIDIS canonical systems:
-tiny boundary values next to values of size 1e9 at 60 digits).
-Checks: values, number of steps; failing controls: a planted value is caught, and the pre-2.3 tail (emulated) fails."""
+"""Test exact polynomial states next to components with very different scales.
+
+A constant can be the last stored coefficient of a polynomial even when its
+truncation error vanishes. Check a tiny constant alongside a large logarithm
+and reproduce the failure of the old tail estimate as a negative control.
+"""
 import common, sys, time, math
 from frobint import evaluate, rat, Evaluator, acb_poly
 from flint import acb, arb, ctx

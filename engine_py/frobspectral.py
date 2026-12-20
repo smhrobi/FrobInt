@@ -10,48 +10,18 @@ from __future__ import annotations
 from collections import defaultdict
 from functools import lru_cache
 from fractions import Fraction as Q
-import hashlib
-import json
 import math
-from pathlib import Path
-import zlib
 
 from flint import acb, arb, arb_mat, ctx, fmpz_mat
 
 if __package__:
     from .frobline import _r
-    from .frobsidis import aq
+    from .frobcharts import _save, _load, aq
 else:
     from frobline import _r
-    from frobsidis import aq
+    from frobcharts import _save, _load, aq
 
 _MAGIC = b"FrobInt-Chebyshev-1\n"
-
-
-def fingerprint(path):
-    with open(path, "rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
-
-
-def _save(path, magic, data):
-    raw = json.dumps(data, separators=(",", ":"), allow_nan=False).encode()
-    encoded = magic + hashlib.sha256(raw).digest() + zlib.compress(raw, 2)
-    with Path(path).open("xb") as f:
-        f.write(encoded)
-
-
-def _load(path, magic):
-    with Path(path).open("rb") as f:
-        if f.read(len(magic)) != magic:
-            raise ValueError("unrecognised spectral file")
-        checksum = f.read(32)
-        try:
-            raw = zlib.decompress(f.read())
-        except zlib.error as exc:
-            raise ValueError("corrupt spectral file") from exc
-    if hashlib.sha256(raw).digest() != checksum:
-        raise ValueError("spectral checksum mismatch")
-    return json.loads(raw)
 
 
 def _mid(x):
@@ -122,7 +92,7 @@ def _point(p, q, t):
 def _position(p, q, point):
     v = tuple(map(_r, point))
     if len(v) != 2:
-        raise ValueError("expected x' and z'")
+        raise ValueError("expected a coordinate pair")
     i = int(q[0] == p[0])
     t = (v[i] - p[i]) / (q[i] - p[i])
     if not 0 <= t <= 1 or _point(p, q, t) != v:
@@ -263,8 +233,10 @@ def _combine(blocks):
 class SpectralLine:
     """Validated polynomial approximations to complex outputs on a finite line.
     at() returns acb values. array() returns complex128 for fast scans.
-    Provide matching original data for the guard bands near singular centres.
-    Exact singular limits require separate analysis.
+    The source provides two rational coordinate pairs, start and end, and
+    at(point) returns a mapping of names to named complex outputs.
+    Optional centres are fractions of the distance along the segment.
+    Guard bands near these centres require direct evaluation.
     """
 
     @classmethod
@@ -274,37 +246,19 @@ class SpectralLine:
         gap = _r(gap)
         if not 0 < gap < Q(1, 100):
             raise ValueError("invalid centre exclusion")
-        name = None
-        if isinstance(source, (str, Path)):
-            name = fingerprint(source)
-            if __package__:
-                from .frobstore import MasterSet
-                from .frobcharts import Expansion
-            else:
-                from frobstore import MasterSet
-                from frobcharts import Expansion
-            with open(source, "rb") as f:
-                is_expansion = f.readline(64) == b"FrobInt-interval-1\n"
-            source = Expansion.load(source) if is_expansion else MasterSet.load(source)
-        stores = getattr(source, "stores", None)
-        if stores:
-            p, q, _ = stores[0].pieces[0]
-            if any(len(s.pieces) != 1 or s.pieces[0][:2] != (p, q) for s in stores):
-                raise ValueError("pack a shared segment first")
-        else:
-            p, q = source.start, source.end
-            stores = [source]
+        p, q = (tuple(map(_r, t)) for t in (source.start, source.end))
+        if len(p) != 2 or len(q) != 2 or p == q:
+            raise ValueError("two distinct coordinate pairs required")
+        stores = getattr(source, "stores", None) or [source]
         bits = math.ceil((digits + 12) * math.log2(10))
         with ctx.workprec(max(200, bits + 72)):
             labels, blocks, holes = [], [], set()
             for st in stores:
-                centres = []
-                if hasattr(st, "pieces"):
-                    for tile in st._piece(*st.pieces[0]):
-                        if not tile.reg and tile.c.imag.contains(0):
-                            centres.append(_mid(tile.c.real))
-                # Round only the subdivision locations, never the input coordinates.
-                centres = [t.limit_denominator(10**16) for t in centres]
+                if tuple(map(_r, st.start)) != p or tuple(map(_r, st.end)) != q:
+                    raise ValueError("inconsistent source segments")
+                centres = list(map(_r, getattr(st, "centres", ())))
+                if any(not 0 < t < 1 for t in centres):
+                    raise ValueError("centre outside the open segment")
                 holes.update(centres)
 
                 def at(t):
@@ -317,14 +271,13 @@ class SpectralLine:
                 blocks.append((list(range(len(labels), len(labels) + len(own))), parts))
                 labels.extend(own)
                 if progress:
-                    progress(st.key, len(parts), max(p["error"] for p in parts))
+                    progress(getattr(st, "key", None), len(parts), max(p["error"] for p in parts))
             doc = dict(
                 start=list(map(str, p)),
                 end=list(map(str, q)),
                 labels=labels,
                 bits=bits,
                 digits=digits,
-                source=name,
                 holes=list(map(str, sorted(holes))),
                 gap=str(gap),
                 blocks=_combine(blocks),
@@ -332,8 +285,6 @@ class SpectralLine:
             return cls(doc)
 
     def __init__(self, doc):
-        self._source_path = None
-        self._original = None
         self.data = doc
         self.bits = doc["bits"]
         self.digits = doc["digits"]
@@ -384,32 +335,12 @@ class SpectralLine:
         _save(path, _MAGIC, self.data)
 
     @classmethod
-    def load(cls, path, *, expected=None):
-        doc = _load(path, _MAGIC)
-        if expected is not None and (not doc["source"] or doc["source"] != fingerprint(expected)):
-            raise ValueError("source changed")
-        obj = cls(doc)
-        if expected is not None:
-            obj._source_path = Path(expected).resolve()
-        return obj
+    def load(cls, path):
+        return cls(_load(path, _MAGIC))
 
-    def _fallback(self, point):
-        if self._source_path is None:
-            raise ValueError("near a singular centre, supply the matching original expansion")
-        if self._original is None:
-            if __package__:
-                from .frobstore import MasterSet
-                from .frobcharts import Expansion
-            else:
-                from frobstore import MasterSet
-                from frobcharts import Expansion
-            src = self._source_path
-            if fingerprint(src) != self.data["source"]:
-                raise ValueError("source changed since opening")
-            with src.open("rb") as f:
-                cls = Expansion if f.readline(64) == b"FrobInt-interval-1\n" else MasterSet
-            self._original = cls.load(src)
-        return self._original.at(point)
+    def _require_resolved(self, t):
+        if any(abs(t - c) <= self.gap for c in self.holes):
+            raise ValueError("near a singular centre, evaluate the source directly")
 
     def _locate(self, t):
         for idx, group in self.groups:
@@ -423,8 +354,7 @@ class SpectralLine:
     def at(self, point):
         point = tuple(point)
         t = _position(self.start, self.end, point)
-        if any(abs(t - c) <= self.gap for c in self.holes):
-            return self._fallback(point)
+        self._require_resolved(t)
         result = {}
         with ctx.workprec(self.bits + 72):
             for idx, p in self._locate(t):
@@ -444,10 +374,7 @@ class SpectralLine:
         buckets = defaultdict(list)
         columns = {}
         for i, t in enumerate(ts):
-            if any(abs(t - c) <= self.gap for c in self.holes):
-                vals = self._fallback(_point(self.start, self.end, t))
-                out[i] = [complex(vals[g][k]) for g, k in self.labels]
-                continue
+            self._require_resolved(t)
             for idx, p in self._locate(t):
                 buckets[p].append(i)
                 columns[p] = idx

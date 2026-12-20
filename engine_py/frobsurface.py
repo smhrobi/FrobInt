@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Compile the FS1 logarithmic x' comb to a tensor series of the final masters.
+"""Interpolate complex functions on open-unit-square subdomains.
 
-The vertical coordinate uses Chebyshev polynomials on logit subintervals.
-Horizontally we retain the actual rational nodes from FS1, with the nested
-comparison to a coarser subset. This optional interpolation is empirical.
+Vertical panels use Chebyshev series in logit coordinates. Horizontal
+interpolation uses the supplied rational nodes with barycentric weights.
 """
 
 from __future__ import annotations
@@ -27,10 +26,7 @@ if __package__:
         _save,
         _load,
         aq,
-        fingerprint,
     )
-    from .frobsidis import load
-    from .frobstore import FS1Store
 else:
     from frobspectral import (
         _r,
@@ -44,10 +40,7 @@ else:
         _save,
         _load,
         aq,
-        fingerprint,
     )
-    from frobsidis import load
-    from frobstore import FS1Store
 
 _MAGIC = b"FrobInt-Comb-1\n"
 _FACTORED = b"FrobInt-Comb-2\n"
@@ -78,9 +71,9 @@ def _lagrange(x, nodes, weights):
     return [v * scale for v in row]
 
 
-def _slab(st, x, a, b, n, bits, digits, labels):
+def _slab(function, x, a, b, n, bits, digits, labels):
     def at(z):
-        return _flat(st.at((x, z)), labels)
+        return _flat(function((x, z)), labels)
 
     dct, nodes = _dct(n, ctx.prec)
     start, end = _logit(a), _logit(b)
@@ -105,102 +98,42 @@ def _slab(st, x, a, b, n, bits, digits, labels):
     return coeff, err
 
 
-def _grid(db, key):
-    if key not in db.heavy:
-        raise ValueError("unrecognised system")
-    base = db.root / "FS1/work"
-    src = base / "comb57/xs.json"
-    xs = list(map(Q, load(src)["xs"]))
-    if len(xs) != 57 or xs != sorted(set(xs)) or not 0 < xs[0] < xs[-1] < 1:
-        raise ValueError("expected 57 ordered x' lines")
-    files = [src]
-    stores = []
-    positions = {}
-    for i in range(5):
-        d = base / "stores_comb" / key / "c57" / f"C{i}"
-        index = load(d / "index.json")
-        if index["key"] != key or not index.get("finished") or index.get("branch_failed"):
-            raise ValueError("incomplete FS1 comb chunk")
-        files.extend([d / "index.json", d / "decode.pkl.xz"])
-        st = FS1Store(d, targets=db.targets(key), cache_size=1)
-        if any(
-            (g, o) not in st.decode_terms
-            for g in st.targets
-            for o in range(db.lowest[g], db.need[g] + 1)
-        ):
-            raise ValueError("incomplete target orders")
-        for a, b, name in st.pieces:
-            if a[0] == b[0] and a[0] in xs:
-                positions.setdefault(a[0], set()).add(i)
-        stores.append(st)
-    if set(positions) != set(xs) or any(len(v) != 1 for v in positions.values()):
-        raise ValueError("missing or duplicate x' lines")
-    return xs, [stores[next(iter(positions[x]))] for x in xs], files
-
-
-def build_slab(db, key, a, b, *, n=40, digits=21, progress=None):
-    """Build and check a z' interval independently for checkpointing."""
-    a, b = _r(a), _r(b)
-    if not 0 < a < b < 1 or not 12 <= n <= 160 or not 12 <= digits <= 40:
-        raise ValueError("invalid vertical interval, degree or precision")
-    xs, stores, files = _grid(db, key)
-    bits = math.ceil((digits + 15) * math.log2(10))
-    with ctx.workprec(max(200, bits + 72)):
-        labels = _orders(stores[0].at((xs[0], a)))
-        data = []
-        worst = 0.0
-        for i, (x, st) in enumerate(zip(xs, stores)):
-            for p, q, name in st.pieces:
-                if x == p[0] == q[0] and max(min(p[1], q[1]), a) <= min(max(p[1], q[1]), b):
-                    files.append(st.path / name)
-            coeff, err = _slab(st, x, a, b, n, bits, digits, labels)
-            if coeff is None:
-                raise ArithmeticError(
-                    f"line {i} on {a}..{b}, error {err:.2e}. Split the z' interval or increase the order"
-                )
-            worst = max(worst, err)
-            data.append(coeff)
-            if progress:
-                progress(i + 1, err)
-    return dict(
-        key=key,
-        xs=list(map(str, xs)),
-        labels=labels,
-        bits=bits,
-        vertical_digits=digits,
-        a=str(a),
-        b=str(b),
-        n=n,
-        coeff=data,
-        error=worst,
-        files={str(f.relative_to(db.root)): fingerprint(f) for f in set(files)},
-    )
-
-
 class CombSurface:
-    """Tensor interpolation from a complete FS1 comb for one system."""
+    """Barycentric interpolation of a sequence of fitted vertical lines."""
 
     @classmethod
-    def build(cls, db, key, intervals, **kwargs):
-        return cls([build_slab(db, key, a, b, **kwargs) for a, b in intervals])
+    def build(cls, function, xs, intervals, *, digits=21, n=48, key="function"):
+        """Fit each vertical panel to function((x,z)) returning {name: {order: acb}}.
 
-    @classmethod
-    def from_catalog(cls, db, key, *, digits=21, n=62):
-        """Compile the nine intervals used by the 57-line FS1 campaign.
-        n is a cap on sample count. Use build() for individual intervals.
+        Seven extra points check each vertical fit. Validate horizontal
+        interpolation at independent x values before using a new surface.
         """
-        intervals = [
-            ("1/100", "1/30", 44),
-            ("1/30", "1/10", 42),
-            ("1/10", "1/5", 40),
-            ("1/5", "2/7", 34),
-            ("2/7", "9/20", 38),
-            ("9/20", "7/10", 46),
-            ("7/10", "9/10", 48),
-            ("9/10", "99/100", 52),
-            ("99/100", "9999/10000", 62),
-        ]
-        return cls([build_slab(db, key, a, b, n=min(n, m), digits=digits) for a, b, m in intervals])
+        xs = list(map(_r, xs))
+        intervals = [(_r(a), _r(b)) for a, b in intervals]
+        if (len(xs) < 3 or xs != sorted(set(xs)) or not 0 < xs[0] < xs[-1] < 1
+                or not intervals or any(not 0 < a < b < 1 for a, b in intervals)):
+            raise ValueError("use at least three ordered x nodes and panels inside (0,1)")
+        if not 12 <= n <= 160 or not 10 <= digits <= 55:
+            raise ValueError("invalid vertical degree or precision")
+        bits = math.ceil((digits + 15) * math.log2(10))
+        panels = []
+        with ctx.workprec(bits + 85):
+            labels = _orders(function((xs[0], intervals[0][0])))
+            if not labels:
+                raise ValueError("empty output set")
+            for a, b in intervals:
+                coeff = []
+                worst = 0.0
+                for x in xs:
+                    block, err = _slab(function, x, a, b, n, bits, digits, labels)
+                    if block is None:
+                        raise ArithmeticError(f"unresolved fit at x={x} on [{a},{b}] ({err:.3g})")
+                    coeff.append(block)
+                    worst = max(worst, err)
+                panels.append(dict(key=key, xs=list(map(str, xs)), labels=labels, bits=bits,
+                                   vertical_digits=digits, a=str(a), b=str(b), n=n,
+                                   coeff=coeff, error=worst))
+        return cls(panels)
 
     def __init__(self, panels):
         self.data = sorted(panels, key=lambda p: Q(p["a"]))
@@ -222,14 +155,14 @@ class CombSurface:
         if (
             not self.labels
             or len(set(self.labels)) != len(self.labels)
-            or len(self.xs) != 57
+            or len(set(self.labels)) != len(self.labels)
+            or len(self.xs) < 3
             or not 64 <= self.bits <= 256
             or self.xs != sorted(set(self.xs))
             or not 0 < self.xs[0] < self.xs[-1] < 1
         ):
             raise ValueError("invalid surface parameters")
         self.panels = []
-        sources = {}
         with ctx.workprec(self.bits + 80):
             self.s = list(map(_logit, self.xs))
             self.w = _bary(self.s)
@@ -249,9 +182,6 @@ class CombSurface:
                     or (self.panels and self.panels[-1][1] > a)
                 ):
                     raise ValueError("inconsistent surface panels")
-                for f, h in p["files"].items():
-                    if sources.setdefault(f, h) != h:
-                        raise ValueError("inconsistent input fingerprints")
                 z = p["coeff"]
                 if len(z) != len(self.xs) or any(
                     len(m) != n or any(len(r) != 2 * len(self.labels) for r in m) for m in z
@@ -259,23 +189,16 @@ class CombSurface:
                     raise ValueError("bad tensor dimensions")
                 mat = fmpz_mat([r for m in z for r in m])
                 self.panels.append((a, b, n, _logit(a), _logit(b), mat))
-        self.files = sources
 
-    def factored(self, closure):
-        """Interpolate M/(2x')**p, restoring the known power after interpolation.
-        Use the export's decoder exponents for p. Requires a direct surface
-        and matching boundary inputs. Validate the new representation
-        against independent points before adopting it for a new family.
+    def factored(self, powers):
+        """Factor (2*x)**k out of each column and restore it after interpolation.
+
+        Supply one integer exponent per label. Check independent positions
+        after changing the interpolation basis.
         """
-        p0 = self.data[0]
-        if (
-            self.powers
-            or self.key != closure.key
-            or p0.get("source") != closure.sha256
-            or p0.get("boundary") != closure.boundary_sha256
-        ):
-            raise ValueError("expected an unfactored direct surface with matching inputs")
-        powers = [closure.decode_terms[m, int(k)][0] for m, k in self.labels]
+        powers = tuple(powers)
+        if self.powers or len(powers) != len(self.labels):
+            raise ValueError("expected an unfactored surface and one power per column")
         if any(type(k) is not int or abs(k) > 64 for k in powers):
             raise ValueError("invalid powers")
         # Undoing the smallest prefactor can enlarge coefficients. Add
@@ -305,7 +228,7 @@ class CombSurface:
         _save(path, _FACTORED if self.powers else _MAGIC, self.data)
 
     @classmethod
-    def load(cls, path, *, expected=None):
+    def load(cls, path):
         with Path(path).open("rb") as f:
             magic = f.readline(64)
         if magic not in (_MAGIC, _FACTORED):
@@ -313,31 +236,6 @@ class CombSurface:
         obj = cls(_load(path, magic))
         if bool(obj.powers) != (magic == _FACTORED):
             raise ValueError("inconsistent surface encoding")
-        if expected is not None:
-            targets = expected.targets(obj.key)
-            if set(targets) != {g for g, k in obj.labels} or any(
-                (g, str(k)) not in obj.labels
-                for g in targets
-                for k in range(expected.lowest[g], expected.need[g] + 1)
-            ):
-                raise ValueError("comb targets or required orders changed")
-            if "source" in obj.data[0]:
-                c = expected.closure(obj.key)
-                panel = obj.data[0]
-                if obj.powers and obj.powers != tuple(
-                    c.decode_terms[m, int(k)][0] for m, k in obj.labels
-                ):
-                    raise ValueError("changed decoder powers")
-                if panel["source"] != c.sha256 or panel["boundary"] != c.boundary_sha256:
-                    raise ValueError("changed direct solver export or boundary")
-            for name, digest in obj.files.items():
-                target = expected.root / name
-                if (
-                    Path(name).is_absolute()
-                    or ".." in Path(name).parts
-                    or fingerprint(target) != digest
-                ):
-                    raise ValueError("changed comb source")
         return obj
 
     def _table(self, j):
@@ -408,18 +306,18 @@ class CombSurface:
         for j, (a, b, _, za, zb, _) in enumerate(self.panels):
             if a <= z <= b:
                 return j, float(2 * (_logit(z) - za) / (zb - za) - 1)
-        raise ValueError("z' outside validated surface")
+        raise ValueError("z outside surface panels")
 
     def array_grid(self, xs, zs):
         """Evaluate a Cartesian mesh in complex128. Shape (len(xs), len(zs),
-        len(labels)). Each x' is interpolated just once per occupied panel.
+        len(labels)). Each x is interpolated just once per occupied panel.
         Use .at for multiprecision and .array for arbitrary point pairs.
         """
         import numpy as np
 
         xs, zs = list(map(_r, xs)), list(map(_r, zs))
         if any(not self.xs[0] <= x <= self.xs[-1] for x in xs):
-            raise ValueError("x' outside comb")
+            raise ValueError("x outside surface")
         groups = defaultdict(list)
         with ctx.workprec(self.bits + 80):
             x = list(map(float, map(_logit, xs)))
@@ -472,7 +370,7 @@ class CombSurface:
             for i, point in enumerate(points):
                 x, z = map(_r, point)
                 if not self.xs[0] <= x <= self.xs[-1]:
-                    raise ValueError("x' outside comb")
+                    raise ValueError("x outside surface")
                 j, v = self._vertical(z)
                 groups[j].append((i, float(_logit(x)), v))
                 if self.powers:
@@ -519,11 +417,11 @@ class CombSurface:
     def at_grid(self, xs, zs):
         """Multiprecision Cartesian scan. Return rows of .at results in input
         order, using the same fixed-point weights and exact integer sums.
-        Chunk large scans by x' when the full output would be too large.
+        Chunk large scans by x when the full output would be too large.
         """
         xs, zs = list(map(_r, xs)), list(map(_r, zs))
         if any(not self.xs[0] <= x <= self.xs[-1] for x in xs):
-            raise ValueError("x' outside comb")
+            raise ValueError("x outside surface")
         groups = defaultdict(list)
         output = [[None] * len(zs) for _ in xs]
         with ctx.workprec(self.bits + 80):
@@ -534,7 +432,7 @@ class CombSurface:
                         groups[j].append((i, _weights(n, u, self.bits)))
                         break
                 else:
-                    raise ValueError("z' outside validated surface")
+                    raise ValueError("z outside surface panels")
             if not xs or not zs:
                 return output
             h = fmpz_mat(
@@ -575,14 +473,14 @@ class CombSurface:
     def at(self, point, details=False):
         x, z = map(_r, point)
         if not self.xs[0] <= x <= self.xs[-1]:
-            raise ValueError("x' outside comb")
+            raise ValueError("x outside surface")
         with ctx.workprec(self.bits + 80):
             x0 = _logit(x)
             for a, b, n, za, zb, mat in self.panels:
                 if a <= z <= b:
                     break
             else:
-                raise ValueError("z' outside validated surface")
+                raise ValueError("z outside surface panels")
             wz = _weights(n, 2 * (_logit(z) - za) / (zb - za) - 1, self.bits)
 
             factors = self._factors(x)

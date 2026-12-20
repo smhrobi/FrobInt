@@ -337,17 +337,17 @@ class WordExpansion:
 
     def save(self, path):
         if __package__:
-            from .frobspectral import _save
+            from .frobcharts import _save
         else:
-            from frobspectral import _save
+            from frobcharts import _save
         _save(path, self.magic, self.data)
 
     @classmethod
     def load(cls, path):
         if __package__:
-            from .frobspectral import _load
+            from .frobcharts import _load
         else:
-            from frobspectral import _load
+            from frobcharts import _load
         doc = _load(path, cls.magic)
         if not doc.get("agreement", 0) >= doc["digits"]:
             raise ValueError("expansion failed checks")

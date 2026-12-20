@@ -388,6 +388,15 @@ class Line:
         return sample(self, initial, start, points, digits=digits, side=side,
                       guard=guard, ratio=ratio, sparse=sparse)
 
+    def checked_sample(self, initial, start, points, *, digits=40, side=1, sparse=True, guard=26):
+        """Return acb values after checking agreement at every requested point."""
+        if __package__:
+            from .frobsample import checked_sample
+        else:
+            from frobsample import checked_sample
+        return checked_sample(self, initial, start, points, digits=digits, side=side,
+                              sparse=sparse, guard=guard)
+
     def transport(
         self, initial, a, b, digits=35, side=1, ratio=0.31, guard=26, save=False, extra=12
     ):

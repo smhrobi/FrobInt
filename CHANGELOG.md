@@ -4,18 +4,18 @@
 
 - Sample multiple positions during a single rational continuation and evaluate selected components inside the C++ worker.
 - Translate polynomial coefficients exactly near the endpoint before rounding to reduce cancellation.
-- Build and resume two-dimensional SIDIS tables. Evaluate Cartesian grids at stored precision or in double precision.
-- Compare repeated transports and report fit discrepancies by Laurent order. See [measurements and limitations](GRID.md).
+- Build two-dimensional tables from a callable and evaluate Cartesian grids at stored precision or in double precision.
+- Check repeated transports at all requested points and retry with higher precision if necessary. See [validation and timing](benchmarks/README.md).
 - Add a [user manual](docs/FrobInt.pdf), runnable examples, Python packaging, a top-level Wolfram loader and test targets for the source distribution.
 
 ## 2.6.0rc2
 
 - Compile supported iterated integrals on a regular final interval and save checked Taylor expansions.
-- Reuse compiled line and surface representations from Python and Wolfram Language. See the [performance report](SPEED.md).
+- Reuse compiled line and surface representations from Python and Wolfram Language.
 
 ## 2.6.0rc1
 
-- Introduce the optional C++ rational transport worker and the Python interface to the SIDIS systems. See the [initial benchmarks](BENCHMARKS.md).
+- Introduce the optional C++ worker for rational differential equations.
 
 ## 2.5 and earlier
 

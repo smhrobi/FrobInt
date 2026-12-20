@@ -36,7 +36,7 @@ def _register(obj):
     else:
         labels = list(obj.labels)
         dimensions = 2
-    # The 57-line vertical tolerance alone does not measure x interpolation.
+    # A panel tolerance alone does not bound horizontal interpolation error.
     digits = 16 if isinstance(obj, CombSurface) else obj.digits
     result = dict(Handle=key, Columns=labels, Dimensions=dimensions, Digits=digits)
     if dimensions == 1 and "word_columns" in obj.data:
@@ -116,9 +116,7 @@ def _process(msg, parse_request):
         if cls is None:
             raise ValueError("expected compiled words or a .fic, .fip or .fis2 file")
         if msg.get("source"):
-            if cls is not SpectralLine:
-                raise ValueError("only a spectral line accepts a source file")
-            return _register(cls.load(path, expected=msg["source"]))
+            raise ValueError("open a standalone compiled expansion")
         return _register(cls.load(path))
     key = msg["id"]
     if key not in _handles:

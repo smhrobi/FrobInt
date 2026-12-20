@@ -171,7 +171,7 @@ From the checkout with the virtual environment active, choose the targets approp
 | `make benchmark` | Direct and repeated evaluations of a hypergeometric word |
 | `make manual` | Build `build/manual/main.pdf` with pdfLaTeX and latexmk |
 
-The [SIDIS application](GRID.md) illustrates transport and tabulation for coupled master integrals. Its system exports, boundary inputs and prepared tables are external research data. The general examples and analytic tests run without them. Data-dependent tests skip when those inputs are absent.
+Try [continuation near a pole](docs/manual/examples/endpoint.py) with the native worker or [interpolation of a dilogarithm](docs/manual/examples/rectangle.py) with Python alone. Both scripts construct their own inputs, compare every result with a separate formula and print timings. See [measurements and accuracy checks](docs/manual/results/checks.json).
 
 ## Troubleshooting
 

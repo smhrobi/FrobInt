@@ -1,9 +1,7 @@
 """Dense continuation, cancellation, reference comparisons and grid integrity."""
 
-import os
 import tempfile
 import unittest
-from copy import deepcopy
 from fractions import Fraction as Q
 from math import comb
 from pathlib import Path
@@ -12,38 +10,9 @@ from unittest.mock import patch
 import common  # noqa: F401
 import frobint as f
 from flint import acb, arb, ctx
-from frobgrid import (
-    FitError,
-    _mesh,
-    _seed_hash,
-    _write,
-    build_vertical,
-    compare_verticals,
-)
 from frobline import as_acb
-from frobsample import checked_vertical
-from frobsidis import load
-from frobspectral import aq
-
-
-class Toy:
-    base = (Q(1, 2), Q(2, 7))
-    n = 2
-    key = "toy"
-    decode_terms = {("T", 0): (0, [(1, 0, 0)])}
-    targets = {"T"}
-    initial = [1, 3]
-    boundary_sha256 = "boundary"
-    sha256 = "export"
-
-    def axis(self, ax, fixed, selected):
-        # y_1'=y_0 along X and zero along B
-        return f.RationalLine.from_matrix(
-            [[], [(0, [1], [1])] if ax == "x" else []], selected=selected
-        )
-
-    def decode(self, state, p, own=False):
-        return {"T": {"0": state[1]}}
+from frobcharts import aq
+from frobsample import sample
 
 
 class DenseTests(unittest.TestCase):
@@ -119,64 +88,28 @@ class DenseTests(unittest.TestCase):
             self.close(as_acb(r.values[1][1]), acb(100).atan() / 50 - acb(0, 1) * acb.pi())
 
     def test_repeated_checks(self):
-        obj = Toy()
-        r = checked_vertical(obj, ["2/7", "1/10000", "99/100"], digits=32)
-        self.assertGreaterEqual(min(r.agreement.values()), 32)
-        self.assertEqual(len(r.passes), 2)
-        for v in r.values.values():
-            self.close(v["T"]["0"], 3)
-        with patch.object(obj, "decode", side_effect=[{"T": {"0": acb(i)}} for i in (0, 1, 1)]):
-            r = checked_vertical(obj, ["1/5"], digits=32)
-            self.assertEqual(len(r.passes), 3)
-            self.assertFalse(r.passes[-1]["sparse"])
-        with patch.object(obj, "decode", side_effect=[{"T": {"0": acb(i)}} for i in range(4)]):
-            self.assertRaises(ArithmeticError, checked_vertical, obj, ["1/5"])
+        with f.RationalLine.from_matrix([[], [(0, [1], [0, 1])]], selected=[1]) as line:
+            pts = [-2, 1, Q(-1, 2), 1, -1]
+            r = line.checked_sample([1, 0], -1, iter(pts), digits=37)
+            self.assertEqual(len(r.passes), 2)
+            self.assertEqual(set(r.values), set(pts))
+            self.assertGreaterEqual(min(r.agreement.values()), 37)
+            self.close(r.values[1][1], -acb(0, 1)*acb.pi())
+            self.close(r.values[Q(-1, 2)][1], -arb(2).log())
+            self.assertRaises(ArithmeticError, line.checked_sample, [1, 0], -1, [0])
+            self.assertRaises(ValueError, line.checked_sample, [1, 0], -1, [])
 
-    def test_grid_checkpoints(self):
-        obj = Toy()
-        xs = [Q(i, 60) for i in range(1, 58)]
-        spine = f.build_spine(obj, xs)
-        first = f.build_grid_line(obj, xs, spine, 0, verify=True)
-        self.assertLess(first["verification"]["error"], 1e-21)
-        self.assertEqual(first["samples"], 461)
-        self.assertEqual(compare_verticals(first, first), 0)
-        lines = [
-            dict(first, i=i, x=str(x), seed=_seed_hash(spine["states"][str(x)]))
-            for i, x in enumerate(xs)
-        ]
-        # Populate exact constant series for all remaining verticals.
-        for i in range(1, 57):
-            lines[i]["panels"] = [
-                dict(p, coeff=[[int((2 + 2 * xs[i]) * (1 << 120)), 0], *p["coeff"][1:]])
-                for p in first["panels"]
-            ]
-        surface = f.assemble_grid(obj, xs, spine, lines)
-        self.close(surface.at((xs[-1], "1/3"))["T"]["0"], aq(2 + 2 * xs[-1]))
-        self.assertRaises(ValueError, f.assemble_grid, obj, xs, spine, lines[:-1])
-        for key, bad in [
-            ("seed", "bad"),
-            ("boundary", "bad"),
-            ("source", "bad"),
-            ("vertical_digits", 25),
-            ("i", 7),
-        ]:
-            copy = [dict(lines[0], **{key: bad}), *lines[1:]]
-            self.assertRaises(ValueError, f.assemble_grid, obj, xs, spine, copy)
-        bad = deepcopy(first)
-        bad["panels"][0]["error"] = 1.0e-20
-        self.assertRaises(ValueError, f.assemble_grid, obj, xs, spine, [bad, *lines[1:]])
-        self.assertRaises(ValueError, f.build_grid_line, obj, xs, dict(spine, worst=12), 0)
-        self.assertRaises(ValueError, f.build_grid_line, obj, xs, spine, -1)
-        with patch("frobgrid.build_vertical", side_effect=FitError(1, 2, 3.0e-19)) as mock:
-            with self.assertRaisesRegex(ArithmeticError, "Residual repeated"):
-                f.build_grid_line(obj, xs, spine, 2)
-            self.assertEqual(mock.call_count, 2)
-        with tempfile.TemporaryDirectory() as tmp:
-            p = Path(tmp) / "run" / "spine.json"
-            _write(p, spine)
-            self.assertRaises(FileExistsError, _write, p, dict(spine, states={}))
-            self.assertEqual(load(p), spine)
-            self.assertEqual(list(p.parent.iterdir()), [p])
+    def test_recompute_after_disagreement(self):
+        with f.RationalLine.from_matrix([[]], selected=[0]) as line:
+            def responses(seq):
+                for v in seq:
+                    yield sample(line, [v], 0, [0])
+            with patch("frobsample.sample", side_effect=responses([1, 2, 2])):
+                checked = line.checked_sample([1], 0, [0])
+                self.assertEqual(len(checked.passes), 3)
+                self.assertFalse(checked.passes[-1]["sparse"])
+            with patch("frobsample.sample", side_effect=responses([1, 2, 3, 4])):
+                self.assertRaises(ArithmeticError, line.checked_sample, [1], 0, [0])
 
     def test_mesh_queries(self):
         # A nonconstant tensor and repeated coordinates exercise both
@@ -186,7 +119,7 @@ class DenseTests(unittest.TestCase):
         import numpy as np
         from frobsurface import CombSurface
 
-        xs = [Q(str(0.5 - 0.35 * cos(k * pi / 56))) for k in range(57)]
+        xs = [Q(str(0.5 - 0.35 * cos(k * pi / 16))) for k in range(17)]
         data = [
             dict(
                 a=a,
@@ -199,7 +132,7 @@ class DenseTests(unittest.TestCase):
                 vertical_digits=21,
                 error=0,
                 files={},
-                coeff=[[[i << 110, j << 110] for j in range(12)] for i in range(57)],
+                coeff=[[[i << 110, j << 110] for j in range(12)] for i in range(17)],
             )
             for a, b in [("1/10", "1/2"), ("1/2", "9/10")]
         ]
@@ -234,7 +167,7 @@ class DenseTests(unittest.TestCase):
         from frobsurface import CombSurface
 
         # Known Laurent orders proportional to (2x)^3 and (2x)^-1.
-        xs = [Q(str(0.5 - 0.35 * cos(k * pi / 56))) for k in range(57)]
+        xs = [Q(str(0.5 - 0.35 * cos(k * pi / 16))) for k in range(17)]
         labels = [["A", "0"], ["B", "-1"]]
         blocks = [
             [[round((2 * x) ** 3 * 2**120), 0, 0, round(2**120 / (2 * x))]]
@@ -256,13 +189,12 @@ class DenseTests(unittest.TestCase):
             boundary="boundary",
             coeff=blocks,
         )
-        c = Toy()
-        c.decode_terms = {("A", 0): (3, []), ("B", -1): (-1, [])}
         s = CombSurface([p])
-        obj = s.factored(c)
+        obj = s.factored([3, -1])
         self.assertEqual(obj.powers, (3, -1))
-        self.assertRaises(ValueError, obj.factored, c)
-        self.assertRaises(ValueError, s.factored, type("Wrong", (Toy,), dict(sha256="other"))())
+        self.assertRaises(ValueError, obj.factored, [3, -1])
+        self.assertRaises(ValueError, s.factored, [1])
+        self.assertRaises(ValueError, s.factored, [1, 65])
         x = [Q(1, 3), Q(1, 5), Q(2, 3)]
         z = [Q(1, 3), Q(4, 5), Q(3, 8), Q(1, 2)]
         many = obj.at_grid(x, z)
@@ -290,41 +222,44 @@ class DenseTests(unittest.TestCase):
             path.write_bytes(raw.replace(b"Comb-2", b"Comb-1"))
             self.assertRaises(ValueError, CombSurface.load, path)
 
-    @unittest.skipUnless(os.environ.get("FROBINT_TEST_STORES"), "requires local surfaces")
-    def test_cancelled_order(self):
-        from frobsurface import CombSurface
 
-        path = Path(os.environ["FROBINT_TEST_STORES"]) / "R0650.0-factored.fis2"
-        if not path.exists():
-            self.skipTest("requires factored R0650.0")
-        s = CombSurface.load(path)
-        # Rapid variation near a zero of a subleading Laurent coefficient.
-        x, z = "0.76", "0.914"
-        pos = s.labels.index(("R0650.0", "-1"))
-        v = complex(s.at((x, z))["R0650.0"]["-1"])
-        for val in (s.array_grid([x], [z])[0, 0, pos], s.array([(x, z)])[0, pos]):
-            self.assertLess(abs(val - v) / max(1, abs(v)), 2.0e-13)
+    def test_surface_from_function(self):
+        def fn(point):
+            x, z = map(aq, point)
+            u, v = (x / (1 - x)).log(), (z / (1 - z)).log()
+            return {"F": {"0": acb(u * v, u + v)}}
 
-    def test_moved_check(self):
-        pts, work, moved = _mesh([("1/10", "1/2", 16)], [complex(0.5)])
-        self.assertEqual(moved, ["1/2"])
-        self.assertEqual(len(pts), 23)
-        self.assertNotIn(Q(1, 2), pts)
-        self.assertFalse(set(work[0][-2]).intersection(work[0][-1]))
-        result = build_vertical(Toy(), Q(1, 2), [1, 3], fit_digits=18)
-        self.assertEqual(result["bits"], 120)
-        self.assertEqual(result["vertical_digits"], 18)
+        nodes = [Q(i, 6) for i in range(1, 6)]
+        s = f.CombSurface.build(fn, nodes, [("1/6", "1/2"), ("1/2", "5/6")], n=14)
+        a = Q(3, 11)
+        b = Q(7, 11)
+        self.close(s.at((a, b))["F"]["0"], fn((a, b))["F"]["0"], 21)
+        self.assertRaises(ValueError, f.CombSurface.build, fn, nodes, [(0, 1)])
+        self.assertRaises(ValueError, f.CombSurface.build, fn, nodes[::-1], [(a, b)])
 
-    @unittest.skipUnless(os.environ.get("FROBINT_CANON26"), "requires local canon26")
-    def test_direct_and_sampled(self):
-        c = f.Canon26().closure("R0431.0")
-        r = c.sample_vertical(["3/8"], digits=35)
-        self.assertEqual(set(r.values[Q(3, 8)]), set(c.targets))
-        v, _ = c.integrate(("8/13", "3/8"), digits=35, own=True)
-        for g, row in v.items():
-            for k, w in row.items():
-                self.close(r.values[Q(3, 8)][g][k], w)
-        self.assertRaises(ValueError, c.sample_vertical, [0])
+        def discontinuity(point):
+            return {"F": {"0": acb(int(point[1] > Q(1, 2)))}}
+        self.assertRaises(ArithmeticError, f.CombSurface.build, discontinuity, nodes,
+                          [(a, b)], n=12)
+
+    def test_tensor_function(self):
+        def fn(point):
+            x, z = map(aq, point)
+            return {"F": {"0": acb(x*x - z, x*z)}}
+
+        patch = f.TensorPatch.build(fn, [-1, 2], [1, -1], nx=10, nz=8, digits=27)
+        pts = [(Q(1, 3), Q(3, 5)), (1, 1), (-1, -1)]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "patch.fip"
+            patch.save(path)
+            patch = f.TensorPatch.load(path)
+        v = patch.array(pts)
+        for i, p in enumerate(pts):
+            want = fn(p)["F"]["0"]
+            self.close(patch.at(p)["F"]["0"], want, 27)
+            self.assertLess(abs(v[i, 0] - complex(want)), 1e-14)
+        self.assertRaises(ValueError, patch.at, (4, 0))
+        self.assertRaises(ValueError, f.TensorPatch.build, fn, [1, 1], [0, 1])
 
 
 if __name__ == "__main__":

@@ -1,7 +1,6 @@
 {
   "date": "2026-12-19",
   "release": "2.7.0rc1",
-  "archive_sha256": "9fe010b027c458fef4b6345981beba9535264efe561c6bc6c1bd5717ddc5ff12",
   "system": "Linux x86-64, AMD EPYC 9534, shared host",
   "versions": {
     "Python": "3.12.13",

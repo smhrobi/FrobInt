@@ -1,8 +1,8 @@
 (* SPDX-License-Identifier: GPL-3.0-or-later *)
 (* Optional operations sharing the existing FrobInt process. Load via FrobInt.wl. *)
 FrobIntCompile::usage = "FrobIntCompile[words, {t, a, b}, \"Digits\" -> 35] compiles a list of words on the final ordinary interval. Use exact rational coordinates.";
-FrobIntOpen::usage = "FrobIntOpen[path] opens saved words or a .fic, .fip or .fis2 table. FrobIntOpen[path, source] also verifies the original .fis or .fi for a .fic table.";
-FrobIntAt::usage = "FrobIntAt[handle, points] returns a matrix with one row per point. Supply a list of rational numbers for words or a list of rational pairs for SIDIS. The optional third argument selects columns by one-based indices.";
+FrobIntOpen::usage = "FrobIntOpen[path] opens saved words or a .fic, .fip or .fis2 table.";
+FrobIntAt::usage = "FrobIntAt[handle, points] returns a matrix with one row per point. Supply exact rational coordinates for words or coordinate pairs for tables. The optional third argument selects columns by one-based indices.";
 FrobIntSave::usage = "FrobIntSave[handle, path] saves a compiled expansion to a new file.";
 FrobIntClose::usage = "FrobIntClose[handle] releases one compiled expansion. FrobIntQuit[] releases all expansions.";
 
@@ -26,9 +26,8 @@ FrobIntCompile[fint$words : {__List}, fint$spec : {_Symbol, (_Integer | _Rationa
     If[!StringQ[fint$req], Return[$Failed]];
     fintFastRequest[<|"action" -> "compile", "request" -> fint$req, "indices" -> fint$idx|>]];
 
-FrobIntOpen[fint$path_String, fint$source_:None] :=
-  fintFastRequest[<|"action" -> "open", "file" -> ExpandFileName[fint$path],
-    "source" -> If[StringQ[fint$source], ExpandFileName[fint$source], Null]|>];
+FrobIntOpen[fint$path_String] :=
+  fintFastRequest[<|"action" -> "open", "file" -> ExpandFileName[fint$path]|>];
 
 fintFastReal[fint$s_String, fint$d_] := If[fint$s === "0", 0,
     SetPrecision[ToExpression[StringReplace[fint$s, "e" -> "*^"]], fint$d]];

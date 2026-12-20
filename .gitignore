@@ -20,14 +20,12 @@ dist/
 # Generated tables and local physics inputs
 /local/
 /lab/
-/benchmarks/ref/
 *.fi
 *.fiw
 *.fic
 *.fis
 *.fis2
 *.fip
-*.fs1
 .env
 .env.*
 *.pem

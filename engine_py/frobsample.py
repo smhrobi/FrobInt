@@ -175,9 +175,10 @@ def sample(line, initial, start, points, *, digits=30, side=1, guard=26, ratio=0
     )
 
 
+
 @dataclass
-class CheckedVertical:
-    """Decoded complex values and diagnostics for every requested z'."""
+class CheckedSamples:
+    """Selected complex values, agreement per coordinate and per-pass costs."""
 
     values: dict
     agreement: dict
@@ -185,63 +186,45 @@ class CheckedVertical:
     seconds: float
 
 
-def checked_vertical(c, zs, *, digits=40, own=True, sparse=True, guard=26):
-    """Continue twice from the original physical base at fixed x'. Compare
-    every requested decoded order, escalating to the unpruned recurrence
-    on disagreement. This measures transport for the given initial vector.
+def checked_sample(line, initial, start, points, *, digits=40, side=1, sparse=True, guard=26):
+    """Check all requested components with changed step sizes and precisions.
+
+    Repeat without pruning if needed. The comparison uses a unit floor and
+    measures agreement for fixed initial data, without certifying the path.
     """
     if __package__:
-        from .frobcharts import _error
         from .frobline import as_acb
     else:
-        from frobcharts import _error
         from frobline import as_acb
-    from flint import ctx
+    from flint import ctx, arb
 
+    if type(digits) is not int or not 5 <= digits <= 950:
+        raise ValueError("expected 5 to 950 digits")
     t0 = time.perf_counter()
-    x, z0 = c.base
-    zs = sorted(set(map(_r, zs)))
-    if not zs or not 0 < zs[0] <= zs[-1] < 1 or not 5 <= digits <= 950:
-        raise ValueError("expected physical z' and 5 to 950 digits")
-    selected = sorted(
-        {
-            i
-            for (m, k), (_, terms) in c.decode_terms.items()
-            if not own or m in c.targets
-            for i, j, f in terms
-        }
-    )
+    pts = sorted(set(map(_r, points)))
     passes = []
     previous = None
-    with c.axis("z", x, selected) as line:
-        for j, (extra, ratio) in enumerate(((0, 0.625), (10, 0.52), (26, 0.57), (48, 0.45))):
-            use_sparse = sparse and j < 2
-            result = sample(
-                line,
-                c.initial,
-                1 - z0,
-                [1 - z for z in zs],
-                digits=digits + extra,
-                guard=guard + 16 * j,
-                ratio=ratio,
-                sparse=use_sparse,
-                side=-1,
-            )
-            meta = {k: v for k, v in vars(result).items() if k != "values"}
-            meta.update(digits=digits + extra, sparse=use_sparse, ratio=ratio)
-            passes.append(meta)
-            with ctx.workprec(result.bits + 80):
-                out = {
-                    z: c.decode(
-                        {i: as_acb(w) for i, w in result.values[1 - z].items()}, (x, z), own=own
-                    )
-                    for z in zs
-                }
-                if previous is not None:
-                    checks = {z: _error(previous[z], out[z]) for z in zs}
-                    meta["agreement"] = min(checks.values())
-                    if meta["agreement"] >= digits:
-                        return CheckedVertical(out, checks, passes, time.perf_counter() - t0)
-                previous = out
+    for j, (extra, ratio) in enumerate(((0, 0.625), (10, 0.52), (26, 0.57), (48, 0.45))):
+        use_sparse = sparse and j < 2
+        result = sample(line, initial, start, pts, digits=digits + extra, guard=guard + 16 * j,
+                        ratio=ratio, sparse=use_sparse, side=side)
+        meta = {k: v for k, v in vars(result).items() if k != "values"}
+        meta.update(digits=digits + extra, sparse=use_sparse, ratio=ratio)
+        passes.append(meta)
+        with ctx.workprec(result.bits + 80):
+            out = {x: {i: as_acb(result.values[x][i]) for i in line.selected} for x in pts}
+            if not all(v.is_finite() for row in out.values() for v in row.values()):
+                raise ArithmeticError("nonfinite sample")
+            if previous is not None:
+                checks = {}
+                for x, row in out.items():
+                    err = max((abs(v - previous[x][i]) / max(arb(1), abs(v))).upper()
+                              for i, v in row.items())
+                    checks[x] = (result.bits * math.log10(2) if err.is_zero()
+                                 else -float(err.log() / arb(10).log()))
+                meta["agreement"] = min(checks.values())
+                if meta["agreement"] >= digits:
+                    return CheckedSamples(out, checks, passes, time.perf_counter() - t0)
+            previous = out
     worst = min(checks, key=checks.get)
-    raise ArithmeticError(f"vertical check failed at z'={worst}, only {checks[worst]:.2f} digits")
+    raise ArithmeticError(f"sampling failed at {worst}, only {checks[worst]:.2f} matching digits")

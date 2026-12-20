@@ -1,1 +1,0 @@
-R0650.0 piece P -> (Fraction(2787186573, 5269733200), Fraction(2, 7)) at D = 40: system build 96.3 s | piece input (H.segment) 12.9 s | engine 36.1 s (3 steps: ['reg', 'reg', 'reg']) | decode 0.04 s

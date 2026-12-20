@@ -1,8 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Build a bivariate interpolation patch from checked rational transports.
-A far smaller number of vertical solves supplies the entire rectangular grid.
-The x nodes are low-height rationals. Their exact positions enter the fit.
-"""
+"""Fit and independently test a bivariate Chebyshev expansion."""
 
 from __future__ import annotations
 
@@ -24,7 +21,6 @@ if __package__:
         aq,
         _basis,
     )
-    from .frobline import _plan
 else:
     from frobspectral import (
         _r,
@@ -39,24 +35,24 @@ else:
         aq,
         _basis,
     )
-    from frobline import _plan
 
 _MAGIC = b"FrobInt-rectangle-1\n"
 
 
 class TensorPatch:
-    """An empirical rectangular approximation. Bounds, hashes and checks travel with it."""
+    """Chebyshev interpolation on a rectangle with empirical validation."""
 
     @classmethod
-    def from_closure(cls, closure, xrange, zend, *, digits=22, nx=30, nz=30, progress=None):
-        """Compile assigned masters on a regular rectangle incident to the z' base.
-        Reject crossings detected on sampled verticals. Check extra verticals,
-        including both boundaries, independently before returning anything.
+    def build(cls, function, xrange, zrange, *, digits=22, nx=30, nz=30, key="function"):
+        """Sample function((x, z)) at exact rational nodes and 28 extra points.
+
+        The function returns {name: {order: acb}} and should use the current
+        FLINT precision. Keep singularities outside the closed rectangle.
         """
         a, b = map(_r, xrange)
-        p, q = closure.base[1], _r(zend)
-        if not (0 < a < b < 1 and 0 < q < 1 and p != q):
-            raise ValueError("invalid physical rectangle")
+        p, q = map(_r, zrange)
+        if not a < b or p == q:
+            raise ValueError("invalid rectangle")
         if not (12 <= digits <= 90 and 8 <= nx <= 100 and 8 <= nz <= 100):
             raise ValueError("invalid dimensions or precision")
         bits = math.ceil((digits + 15) * math.log2(10))
@@ -66,70 +62,17 @@ class TensorPatch:
             xs = [(a + (b - a) * t).limit_denominator(32768) for t in xx]
             if len(set(xs)) != nx or not all(a < x < b for x in xs):
                 raise ValueError("x nodes unresolved. Increase the width of the rectangle")
-            # Transport the spine once. Store *all* states on it so the
-            # vertical IVPs can start anywhere in the horizontal interval.
-            base = closure.base[0]
-            paths = []
-            for end in (a, b):
-                if (end == a and end >= base) or (end == b and end <= base):
-                    continue
-                with closure.axis("x", p, range(closure.n)) as line:
-                    if any(
-                        c[1] or h[1] for c, h, _ in _plan(2 * base, 2 * end, line.poles, 1, 0.31)
-                    ):
-                        raise ValueError("spine crosses a pole")
-                    run, _ = line.checked(
-                        closure.initial, 2 * base, 2 * end, digits + 10, save=True
-                    )
-                    from flint import acb_poly
-
-                    if __package__:
-                        from .frobline import as_acb
-                    else:
-                        from frobline import as_acb
-                    for c, h, values in run.charts:
-                        paths.append(
-                            (
-                                c[0],
-                                h[0],
-                                [
-                                    acb_poly([as_acb(w) for w in values[i]])
-                                    for i in range(closure.n)
-                                ],
-                            )
-                        )
-
-            def vertical(x):
-                if x == base:
-                    y = closure.initial
-                else:
-                    for start, width, polys in paths:
-                        t = (2 * x - start) / width
-                        if 0 <= t <= 1:
-                            y = [poly(aq(t)) for poly in polys]
-                            break
-                    else:
-                        raise ValueError("no horizontal chart for x")
-                if __package__:
-                    from .frobcharts import Expansion
-                else:
-                    from frobcharts import Expansion
-                return Expansion.build(
-                    closure, (x, q), digits + 8, (), 26, True, initial_point=(x, p), initial=y
-                )
-
-            labels = _orders(closure.decode(closure.initial, closure.base, own=True))
+            labels = _orders(function((a, p)))
+            if not labels:
+                raise ValueError("empty output set")
             width = len(labels) * 2
             # Use the actual rational nodes instead of assuming exact DCT nodes.
             design = arb_mat([_basis(nx, aq(2 * (x - a) / (b - a) - 1)) for x in xs])
             interpolation = design.inv()
             zrows = []
-            for i, x in enumerate(xs):
-                row = vertical(x)
-                samples = arb_mat([_flat(row.at((x, p + (q - p) * t)), labels) for t in zz])
+            for x in xs:
+                samples = arb_mat([_flat(function((x, p + (q - p) * t)), labels) for t in zz])
                 zrows.append((zmat * samples).entries())
-                if progress:
-                    progress(i + 1, nx, row.data["agreement"])
             cube = interpolation * arb_mat(zrows)
             scale = 1 << bits
             rows = [
@@ -138,9 +81,7 @@ class TensorPatch:
                 for j in range(nz)
             ]
             doc = dict(
-                key=closure.key,
-                source=closure.sha256,
-                boundary=closure.boundary_sha256,
+                key=key,
                 labels=labels,
                 origin=[str(a), str(p)],
                 end=[str(b), str(q)],
@@ -152,13 +93,11 @@ class TensorPatch:
             )
             obj = cls(doc)
             error = 0.0
-            # Recompute the spine and all retained vertical states for checks.
-            # No shared cached starting vector enters these four solves.
+            # Check held-out positions directly against the supplied function.
             for x in (a, b, a + (b - a) * Q(4, 13), a + (b - a) * Q(9, 17)):
-                check = closure.expand((x, q), digits + 7, waypoints=[(x, p)], own=True)
                 for t in [Q(0), Q(1), Q(1, 11), Q(3, 10), Q(1, 2), Q(7, 9), Q(19, 20)]:
                     pt = (x, p + t * (q - p))
-                    ref = _flat(check.at(pt), labels)
+                    ref = _flat(function(pt), labels)
                     error = max(error, _err(_flat(obj.at(pt), labels), ref))
             if error > 10.0 ** (-digits):
                 raise ArithmeticError(
@@ -181,9 +120,8 @@ class TensorPatch:
             or len(self.end) != 2
             or not self.labels
             or len(set(self.labels)) != len(self.labels)
-            or not 0 < self.origin[0] < self.end[0] < 1
+            or not self.origin[0] < self.end[0]
             or self.origin[1] == self.end[1]
-            or not (0 < self.origin[1] < 1 and 0 < self.end[1] < 1)
             or not 8 <= self.nx <= 100
             or not 8 <= self.nz <= 100
             or not 64 <= self.bits <= 512
@@ -240,17 +178,9 @@ class TensorPatch:
         _save(path, _MAGIC, self.data)
 
     @classmethod
-    def load(cls, path, *, expected=None):
+    def load(cls, path):
         data = _load(path, _MAGIC)
         obj = cls(data)
         if not data.get("checked", 0) or not 0 <= data["max_scaled_error"] <= 10.0 ** (-obj.digits):
             raise ValueError("unverified patch")
-        if expected is not None and (
-            obj.key != expected.key
-            or data["source"] != expected.sha256
-            or data["boundary"] != expected.boundary_sha256
-            or set(obj.labels)
-            != {(g, str(k)) for g, k in expected.decode_terms if g in expected.targets}
-        ):
-            raise ValueError("system, boundaries or targets changed")
         return obj

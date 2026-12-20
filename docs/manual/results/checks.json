@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-20",
+  "release": "2.7.0rc1",
+  "system": "Linux x86-64, AMD EPYC 9534, shared host",
+  "versions": {
+    "Python": "3.12.13",
+    "python-flint": "0.9.0",
+    "NumPy": "2.5.5",
+    "FLINT": "3.6.0",
+    "g++": "14.2.0"
+  },
+  "time_unit": "seconds",
+  "threads": {
+    "OPENBLAS_NUM_THREADS": 1,
+    "MKL_NUM_THREADS": 1,
+    "OMP_NUM_THREADS": 1
+  },
+  "runs": {
+    "benchmarks/words.py": {
+      "sha256": "1daa4bb5554f5cfe1bcbfcbec96361fa2b21f3e2885b2ff51a542a376b3bda32",
+      "measurements": {
+        "digits": 40,
+        "lift_dimension": 16,
+        "charts": 6,
+        "rows": 4,
+        "setup": 0.04797504469752312,
+        "checks": 23,
+        "original_total": 0.07743106037378311,
+        "compiled_median_total": 0.001110471785068512,
+        "maximum_absolute": 3.0400285072923833e-51,
+        "max_clausen": 9.562824043217217e-70,
+        "grid": 5000,
+        "many_per_point": 4.799059852957725e-05,
+        "array_per_point": 1.741124391555786e-05,
+        "maximum_absolute_array": 1.1102230246251565e-16
+      }
+    },
+    "docs/manual/examples/endpoint.py": {
+      "sha256": "e6c69d862d24b35d57c47a80d8631da9a8738d55a0d16641d79f160b05e6e09e",
+      "measurements": {
+        "points": 80,
+        "digits": 40,
+        "passes": 2,
+        "max_relative": 1.2527040636055798e-61,
+        "median_seconds": 0.00735323503613472,
+        "times_seconds": [
+          0.007244624197483063,
+          0.00735323503613472,
+          0.006658338010311127,
+          0.008759934455156326,
+          0.007376477122306824
+        ]
+      }
+    },
+    "docs/manual/examples/rectangle.py": {
+      "sha256": "b19823225dd679deaa913f09ab1dd2970a556678b7923860de1fbf30df803b0c",
+      "measurements": {
+        "points": 4225,
+        "setup_seconds": 0.2465965822339058,
+        "digits": 20,
+        "max_absolute": 1.6510992705040758e-22,
+        "max_absolute_array": 4.440892098500626e-16,
+        "median_seconds": 0.042216043919324875,
+        "times_seconds": [
+          0.04255135729908943,
+          0.042136482894420624,
+          0.04644458740949631,
+          0.04200700297951698,
+          0.04230310395359993,
+          0.04215541109442711,
+          0.042216043919324875
+        ]
+      }
+    }
+  }
+}

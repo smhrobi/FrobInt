@@ -28,10 +28,32 @@ math -noinit -script benchmarks/words.m
 
 For $B$ identical batches with direct time $D$, setup time $S$ and compiled query time $Q$, the estimated gain is $BD/(S+BQ)$. A warm speedup $D/Q$ only applies after preparation. On singular intervals, or if the product system is very large, use the general evaluator and time that workload separately.
 
-The [machine-readable results](../docs/manual/results/measurements.json) are the original 2.7.0rc1 measurements. The recorded archive digest identifies the source snapshot used for those runs. GitHub generates separate archives for each commit.
+The [original timing series](../docs/manual/results/measurements.json) gives the five runs behind pages 16–17. The [additional checks](../docs/manual/results/checks.json) record a separate run of the Python word and the two examples below, including script digests. Wall times depend on the machine and other jobs.
 
-## Independent tests and physics applications
+### Independent check of the period
+
+For $F(t)={}_3F_2(1/2,1/2,1/2;1,1;t)$, the script separately compiles the letter $F'(t)$ and integrates it from $1/4$ to each of the 23 endpoints. It evaluates $F(t)-F(1/4)$ using [Clausen's identity, DLMF 16.12.2](https://dlmf.nist.gov/16.12.E2) with $a=b=1/4$.
+
+$$
+F(t)={}_2F_1(1/4,1/4;1;t)^2.
+$$
+
+This check runs outside the timing loops. The largest observed absolute discrepancy was below $9.57\times10^{-70}$. The formula checks the period and derivative integration. The depth-three word has a separate comparison against direct evaluation. Both checks use FLINT arithmetic.
+
+## Cancellation and interpolation
+
+~~~sh
+python docs/manual/examples/endpoint.py
+python docs/manual/examples/rectangle.py
+~~~
+
+| Script | Measurement | Reference |
+|---|---|---|
+| [endpoint.py](../docs/manual/examples/endpoint.py) | Median of five checked batches after one warm-up, 80 endpoints, 40 requested digits. Requires the native worker. | Exact antiderivative of $(1-t)^{-20}$ evaluated at rational points. Maximum relative discrepancy below $1.26\times10^{-61}$. |
+| [rectangle.py](../docs/manual/examples/rectangle.py) | One 24 by 24 fit, then the median of seven warm array queries on 4,225 points. Requires only the Python installation. | FLINT's dilogarithm at $xy$ compared with interpolation of $-G(0,1;xy)$. Maximum absolute discrepancies below $1.66\times10^{-22}$ for `at` and $4.45\times10^{-16}$ for `array`. |
+
+Reference calculations are outside the timed regions. The rectangle script converts the reference to machine precision for the array comparison. The measured discrepancies apply to the sampled points. They do not certify a uniform interpolation error.
+
+## Additional comparisons
 
 The [GiNaC test](../tests/test_ginac.py) reports how many cases GiNaC evaluated. Only those cases enter the discrepancy statistics. The [older timing scripts](../bench/) cover word lengths up to eight.
-
-The [SIDIS study](../GRID.md) and its [release records](v27/) cover continuation through several poles, small-$z'$ stability and two-dimensional interpolation. Recomputing these results requires the corresponding external input data. The [earlier measurements](../BENCHMARKS.md) and [2.6.0rc2 report](../SPEED.md) document earlier solvers and timings. Keep workloads, branches, initial conditions, output orders and precision fixed when comparing runs.

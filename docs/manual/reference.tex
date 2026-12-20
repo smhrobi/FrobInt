@@ -73,21 +73,20 @@ The Wolfram file also checks two differential systems.\\
 \sourcefile{reuse.py}, \sourcefile{reuse.m} & Compilation and batch queries with the native worker.
 The Python example saves and reopens a word expansion.\\
 \sourcefile{accuracy.py} & The three general benchmarks on \go{scalar}.\\
-\sourcefile{vertical.py} & Optional SIDIS computation with matching external
-\code{canon26} inputs and a native worker.\\
-\sourcefile{surface.py} & Optional table query with a prepared R0650.0 factored surface.\\
+\sourcefile{endpoint.py} & A checked batch near a high-order pole on \go{endpoint}. Requires the native worker.\\
+\sourcefile{rectangle.py} & A dilogarithm on a square and a separate check at 4,225 points on \go{rectangle}.\\
 \bottomrule
 \end{tabularx}
 \begin{lstlisting}
 python docs/manual/examples/first.py
 math -noinit -script docs/manual/examples/first.m
 \end{lstlisting}
-Use \href{\repo/blob/main/FAST.md}{\code{FAST.md}} and
-\href{\repo/blob/main/GRID.md}{\code{GRID.md}} for the SIDIS
-data layout and build commands. The recorded comparisons on
-\go{sidis} and \go{tables} are in \href{\repo/tree/main/benchmarks/v27}{\code{benchmarks/v27/}}, including
-\code{lines-shipping.json}, \code{endpoints/summary.json} and the
-\code{factored}, \code{scan} and \code{precise} reports.
+See the \href{\repo/blob/main/FAST.md}{native guide} for input formats and
+the \href{\repo/blob/main/benchmarks/README.md}{benchmark guide} for reference
+formulas, including a separate test of the period on \go{bench} using
+\href{https://dlmf.nist.gov/16.12.E2}{Clausen's identity}. The
+\href{\repo/blob/main/docs/manual/results/checks.json}{additional measurements}
+give the individual timings for \go{endpoint} and \go{rectangle}.
 
 \sub{Reporting a calculation}
 Give the FrobInt version, alphabet or equations, initial data, path and

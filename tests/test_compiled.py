@@ -5,13 +5,11 @@ import unittest
 from fractions import Fraction as Q
 import tempfile
 from pathlib import Path
-import os
 
 from flint import acb, arb, ctx
 import numpy as np
 import frobint as f
-from frobspectral import aq
-from frobcharts import _error
+from frobcharts import aq, _error
 from frobline import as_acb
 
 
@@ -123,7 +121,10 @@ class CompiledTests(unittest.TestCase):
             self.assertLess(abs(arr[i, 0] - complex(values["a"]["-1"])), 1e-14)
         self.assertRaises(ValueError, r.at, ("1/5", "2/3"))
         self.assertRaises(ValueError, r.array, [("1/10", "1/6")])
-        self.assertRaises(ValueError, f.SpectralLine.load, self.path, expected=self.path)
+        buf = bytearray(self.path.read_bytes())
+        buf[-1] ^= 1
+        self.path.write_bytes(buf)
+        self.assertRaises(ValueError, f.SpectralLine.load, self.path)
         self.assertRaises(ValueError, f.SpectralLine.build, src, n=5)
 
         class Broken(Series):
@@ -134,68 +135,6 @@ class CompiledTests(unittest.TestCase):
                 return y
 
         self.assertRaises(ArithmeticError, f.SpectralLine.build, Broken(), digits=33, n=32, depth=0)
-
-
-@unittest.skipUnless(
-    os.environ.get("FROBINT_TEST_STORES"), "requires local prepared SIDIS snapshots"
-)
-class SnapshotTests(unittest.TestCase):
-    def setUp(self):
-        self.home = Path(os.environ["FROBINT_TEST_STORES"])
-
-    def test_segment_and_fallback(self):
-        src = self.home / "SR2_8o13_first.fis"
-        seg = f.SpectralLine.load(self.home / "SR2_8o13_first.fic", expected=src)
-        self.assertEqual(len(seg.labels), 1341)
-        self.assertEqual(len(seg.at(("8/13", "3/8"))), 349)
-        p = ("8/13", Q(5, 13) + Q(1, 10**9))
-        standalone = f.SpectralLine.load(self.home / "SR2_8o13_first.fic")
-        self.assertRaises(ValueError, standalone.at, p)
-        val = seg.at(p)
-        # Near a centre the source itself has wider balls. The fallback must
-        # preserve both the midpoints and radii, even at low source accuracy.
-        with ctx.workprec(290):
-            direct = seg._original.at(p)
-            for g, k in seg.labels:
-                a, b = val[g][k], direct[g][k]
-                self.assertTrue(a.is_finite())
-                self.assertEqual(a.mid(), b.mid())
-                self.assertEqual(a.real.rad(), b.real.rad())
-                self.assertEqual(a.imag.rad(), b.imag.rad())
-        self.assertRaises(ValueError, seg.at, ("8/13", "5/13"))
-        self.assertRaises(
-            ValueError, f.SpectralLine.load, self.home / "elliptic280.fic", expected=src
-        )
-        self.assertEqual(seg.array([p]).shape, (1, 1341))
-
-    def test_surface(self):
-        s = f.CombSurface.load(self.home / "R0597.0.fis2")
-        self.assertEqual(len(s.labels), 34)
-        pts = [("1/10", "1/100"), ("49/50", "9999/10000"), ("7/10", "3/8"), ("1/10", "1/100")]
-        a = s.array(iter(pts))
-        self.assertEqual(a.shape, (4, 34))
-        self.assertEqual(s.array([]).shape, (0, 34))
-        for i, (x, z) in enumerate(pts):
-            y, e = s.at((x, z), details=True)
-            self.assertEqual(len(y), 14)
-            self.assertEqual(set(e), set(y))
-            ref = np.asarray([complex(y[g][o]) for g, o in s.labels])
-            self.assertLess(float(np.max(abs(a[i] - ref) / np.maximum(1, abs(ref)))), 2e-13)
-        self.assertRaises(ValueError, s.array, [("1/2", "1")])
-        self.assertRaises(ValueError, s.at, ("1/20", "1/4"))
-        self.assertRaises(ValueError, s.at, ("1/2", "1"))
-
-    def test_rectangles(self):
-        for key, m in [("R0431.0", 13), ("R0650.0", 6)]:
-            p = f.TensorPatch.load(self.home / (key + ".fip"))
-            y = p.at(("3/5", "3/10"))
-            self.assertEqual(len(y), m)
-            a = p.array([("3/5", "3/10")])
-            self.assertLess(
-                np.max(abs(a[0] - np.asarray([complex(y[g][o]) for g, o in p.labels]))), 1e-9
-            )
-            self.assertRaises(ValueError, p.at, ("1/2", "3/10"))
-            self.assertRaises(ValueError, p.array, [("3/5", "1/2")])
 
 
 if __name__ == "__main__":

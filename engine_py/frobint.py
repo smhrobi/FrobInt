@@ -57,17 +57,10 @@ __version__ = "2.7.0rc1"
 def __getattr__(name):
     features = {
         "RationalLine": ("frobline", "Line"),
-        "Canon26": ("frobsidis", "Canon26"),
-        "Expansion": ("frobcharts", "Expansion"),
-        "FS1Store": ("frobstore", "FS1Store"),
-        "MasterSet": ("frobstore", "MasterSet"),
         "fast_evaluate": ("frobwords", "fast_evaluate"),
         "compile_words": ("frobwords", "compile_words"),
         "WordExpansion": ("frobwords", "WordExpansion"),
         "SpectralLine": ("frobspectral", "SpectralLine"),
-        "build_spine": ("frobgrid", "build_spine"),
-        "build_grid_line": ("frobgrid", "build_line"),
-        "assemble_grid": ("frobgrid", "assemble"),
         "CombSurface": ("frobsurface", "CombSurface"),
         "TensorPatch": ("frobpatch", "TensorPatch"),
     }

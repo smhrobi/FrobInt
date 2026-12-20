@@ -13,4 +13,4 @@ Install the dependencies using the [quick start](README.md#installation). Run `m
 
 Add an analytic or independently verified regression case when changing numerical behaviour. Include a point near a singularity or a cancellation when that is the reason for the change. Keep reference generation separate from the implementation being checked.
 
-Do not commit credentials, private physics inputs, generated tables, working environments or machine-specific paths. Use synthetic data for public regressions. The optional SIDIS files stay outside version control.
+Do not commit credentials, private physics inputs, generated tables, working environments or machine-specific paths. Use synthetic data for public regressions.

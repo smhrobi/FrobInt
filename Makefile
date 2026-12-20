@@ -32,6 +32,7 @@ check:
 	$(PYTHON) docs/manual/examples/period.py
 	$(PYTHON) docs/manual/examples/check.py
 	$(PYTHON) docs/manual/examples/accuracy.py
+	$(PYTHON) docs/manual/examples/rectangle.py
 
 native:
 	$(MAKE) -C accelerator frob-line
@@ -41,6 +42,7 @@ check-native: native
 	$(PYTHON) tests/test_compiled.py
 	$(PYTHON) tests/test_grid.py
 	$(PYTHON) docs/manual/examples/reuse.py
+	$(PYTHON) docs/manual/examples/endpoint.py
 
 check-ginac:
 	$(PYTHON) tests/test_ginac.py 40 120

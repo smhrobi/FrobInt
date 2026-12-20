@@ -14,7 +14,7 @@ latexmk -pdf -halt-on-error main.tex
 ## Running the examples
 
 From the repository root, activate the environment created on page 2.
-These four Python examples work without the C++ worker.
+These five Python examples work without the C++ worker.
 
 ~~~sh
 source .venv/bin/activate
@@ -22,6 +22,7 @@ python docs/manual/examples/first.py
 python docs/manual/examples/period.py
 python docs/manual/examples/check.py
 python docs/manual/examples/accuracy.py
+python docs/manual/examples/rectangle.py
 ~~~
 
 With a Wolfram kernel, run each script in a fresh process.
@@ -39,6 +40,7 @@ examples and benchmarks. The last two commands also need a Wolfram kernel.
 export FROBINT_LINE="$PWD/accelerator/frob-line"
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 python docs/manual/examples/reuse.py
+python docs/manual/examples/endpoint.py
 python benchmarks/words.py
 math -noinit -script docs/manual/examples/reuse.m
 math -noinit -script benchmarks/words.m
@@ -46,21 +48,13 @@ math -noinit -script benchmarks/words.m
 
 ## Performance data
 
-The file `results/measurements.json` records the release digest, versions,
+The file `results/measurements.json` records the environment,
 single-integral measurements and all five runs of each repeated-word
 benchmark. Timings are in seconds. Use the medians described on pages 16–17
 to reconstruct the tables. The direct evaluator, the expansion builder and
 queries of an existing expansion measure different operations.
 
-## Optional research inputs
-
-The examples on pages 18–19 require data outside the public source archive.
-For a vertical continuation, configure `FROBINT_CANON26` as described in [FAST.md](../../FAST.md).
-The surface example only needs the corresponding prepared table.
-
-~~~sh
-python docs/manual/examples/vertical.py
-python docs/manual/examples/surface.py R0650.0-factored.fis2
-~~~
-
-The public examples run independently of both optional inputs.
+[Additional checks](results/checks.json) record the script digests, environment,
+and measurements for the pole and rectangle on pages 18–19, together with a
+separate test of the hypergeometric period. See the [reproduction guide](../../benchmarks/README.md)
+for reference formulas, error definitions and the scope of each measurement.

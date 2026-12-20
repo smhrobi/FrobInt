@@ -102,7 +102,7 @@ static Poly product(const Poly &a, const Poly &b) {
     return t;
 }
 
-// Fast scanner for the canonical export grammar. Only monomials with
+// Fast scanner for the sparse rational input format. Only monomials with
 // nonnegative exponents and integer/rational coefficients are accepted.
 struct Reader {
     string_view xs;
@@ -136,8 +136,8 @@ struct Term {
     string_view c;
 };
 struct Pull {
-    // x and z refer to the physical variables. The polynomial variables
-    // are X=2x and B=1-z. Use raw X or B as the line coordinate.
+    // Select one polynomial variable as the line coordinate and fix the other,
+    // or substitute two affine functions of a common parameter.
     char ax;
     Rat factor;
     vector<Int> up, vp;
