@@ -1,4 +1,4 @@
-"""Run from the FrobInt source root with engine_py on PYTHONPATH."""
+"""Run from the repository root after installing FrobInt."""
 from flint import acb, ctx
 import frobint as fi
 

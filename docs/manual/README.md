@@ -1,8 +1,11 @@
 # FrobInt user manual
 
-This guide covers FrobInt 2.7.0rc1. The source compiles independently of FrobInt.
-Use pdfLaTeX with `main.tex` as the root document. The listings read the programs
-in `examples/` directly. Keep that folder alongside the TeX files.
+[Read the PDF](../FrobInt.pdf) · [Browse by topic](../README.md) · [Install FrobInt](../../README.md#installation)
+
+To rebuild the 2.7.0rc1 manual, run `make manual` from the repository root.
+The output is `build/manual/main.pdf`. This leaves the distributed PDF unchanged.
+To build the guide on its own, keep [examples/](examples/) beside the TeX files
+and run the following command in `docs/manual/` with pdfLaTeX and latexmk installed.
 
 ~~~sh
 latexmk -pdf -halt-on-error main.tex
@@ -10,13 +13,10 @@ latexmk -pdf -halt-on-error main.tex
 
 ## Running the examples
 
-Use the FrobInt release tree with this directory at `docs/manual/`.
-Start in the root of the package, create the Python environment described
-on page 2 and select the examples for your installation.
+From the repository root, activate the environment created on page 2.
+These four Python examples work without the C++ worker.
 
 ~~~sh
-export PYTHONPATH="$PWD/engine_py"
-export FROBINT_PYTHON="$PWD/.venv/bin/python"
 source .venv/bin/activate
 python docs/manual/examples/first.py
 python docs/manual/examples/period.py
@@ -27,13 +27,16 @@ python docs/manual/examples/accuracy.py
 With a Wolfram kernel, run each script in a fresh process.
 
 ~~~sh
+export FROBINT_PYTHON="$PWD/.venv/bin/python"
 math -noinit -script docs/manual/examples/first.m
 math -noinit -script docs/manual/examples/letters.m
 ~~~
 
-Build the native worker as on page 2 before running these examples and release benchmarks.
+[Build the native worker](../../README.md#optional-c-worker) before running these
+examples and benchmarks. The last two commands also need a Wolfram kernel.
 
 ~~~sh
+export FROBINT_LINE="$PWD/accelerator/frob-line"
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 python docs/manual/examples/reuse.py
 python benchmarks/words.py
@@ -52,7 +55,7 @@ queries of an existing expansion measure different operations.
 ## Optional research inputs
 
 The examples on pages 18–19 require data outside the public source archive.
-For a vertical continuation, configure FROBINT_CANON26 as described in FAST.md.
+For a vertical continuation, configure `FROBINT_CANON26` as described in [FAST.md](../../FAST.md).
 The surface example only needs the corresponding prepared table.
 
 ~~~sh

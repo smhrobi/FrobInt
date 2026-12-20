@@ -55,35 +55,37 @@ regularisation. Follow the refinement test on \go{precision}. If only a
 saved table fails, check its labels, input version and domain first.
 
 \topic{Reference}{sources}{Examples and further reading}
-\lead{The manual sources include the programs used for the printed examples.
-Place the manual directory under \code{docs/} in the FrobInt source tree.
-Run the examples from the package root.}
+\lead{Click a file name to open the full program on GitHub. Run the scripts
+from the repository root after following \go{install}. The
+\href{\repo/tree/main/examples}{example gallery} also contains a one-loop
+calculation and a Mathematica notebook.}
 
 \sub{Example files in \code{docs/manual/examples/}}
 \begin{tabularx}{\linewidth}{@{}L{40mm}Y@{}}
 \toprule
 \key{File} & \key{What it checks or demonstrates}\\
 \midrule
-\code{first.py}, \code{first.m} & The dilogarithm, elliptic endpoint and branch conventions.
+\sourcefile{first.py}, \sourcefile{first.m} & The dilogarithm, elliptic endpoint and branch conventions.
 The Wolfram file also checks two differential systems.\\
-\code{letters.m} & Periods, implicit roots, path dependence and symbolic reductions.\\
-\code{period.py} & A custom scalar equation with regular initial data.\\
-\code{check.py} & A repeated solve with changed precision and step size.\\
-\code{reuse.py}, \code{reuse.m} & Compilation and batch queries with the native worker.
+\sourcefile{letters.m} & Periods, implicit roots, path dependence and symbolic reductions.\\
+\sourcefile{period.py} & A custom scalar equation with regular initial data.\\
+\sourcefile{check.py} & A repeated solve with changed precision and step size.\\
+\sourcefile{reuse.py}, \sourcefile{reuse.m} & Compilation and batch queries with the native worker.
 The Python example saves and reopens a word expansion.\\
-\code{accuracy.py} & The three general benchmarks on \go{scalar}.\\
-\code{vertical.py} & Optional SIDIS computation with matching external
+\sourcefile{accuracy.py} & The three general benchmarks on \go{scalar}.\\
+\sourcefile{vertical.py} & Optional SIDIS computation with matching external
 \code{canon26} inputs and a native worker.\\
-\code{surface.py} & Optional table query with a prepared R0650.0 factored surface.\\
+\sourcefile{surface.py} & Optional table query with a prepared R0650.0 factored surface.\\
 \bottomrule
 \end{tabularx}
 \begin{lstlisting}
 python docs/manual/examples/first.py
 math -noinit -script docs/manual/examples/first.m
 \end{lstlisting}
-Use the release files \code{FAST.md} and \code{GRID.md} for the SIDIS
+Use \href{\repo/blob/main/FAST.md}{\code{FAST.md}} and
+\href{\repo/blob/main/GRID.md}{\code{GRID.md}} for the SIDIS
 data layout and build commands. The recorded comparisons on
-\go{sidis} and \go{tables} are in \code{benchmarks/v27/}, including
+\go{sidis} and \go{tables} are in \href{\repo/tree/main/benchmarks/v27}{\code{benchmarks/v27/}}, including
 \code{lines-shipping.json}, \code{endpoints/summary.json} and the
 \code{factored}, \code{scan} and \code{precise} reports.
 

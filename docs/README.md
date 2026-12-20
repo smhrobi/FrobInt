@@ -1,18 +1,18 @@
 # FrobInt 2.7.0rc1
 
-[Read the illustrated user manual](FrobInt.pdf) · [Browse the examples](manual/examples/) · [Inspect the benchmark measurements](manual/results/measurements.json)
+[Open the 21-page manual (PDF)](FrobInt.pdf) · [Installation](../README.md#installation) · [Example gallery](../examples/) · [Mathematical reference](reference.md)
 
-FrobInt evaluates iterated integrals with Frobenius series and solves linear differential systems. The guide covers the Wolfram Language and Python interfaces. Each example uses the letter convention in which the leftmost letter is the outermost integration.
+Download the PDF and open it in a PDF reader to use the clickable contents, bookmarks and links to source files. For a first calculation, follow the Python or Mathematica examples below.
 
-| I want to | Start on |
-|---|---|
-| Install the package and check a known value | Pages 2–3 |
-| Understand words, branches, singular endpoints and the series method | Pages 4–8 |
-| Differentiate symbolic integrals or solve an elliptic system | Pages 9–10 |
-| Build a custom kernel, reuse expansions and check accuracy | Pages 11–15 |
-| Reproduce single-integral and repeated-query benchmarks | Pages 16–17 |
-| Examine the SIDIS application and its accuracy limits | Pages 18–19 |
-| Check options, troubleshoot or find the example files | Pages 20–21 |
+| Task | PDF pages | Examples and reference |
+|---|---|---|
+| Install and check a known value | 2–3 | [Python](../examples/quickstart.py) · [Mathematica notebook](../examples/FrobInt.nb) · [Wolfram script](../examples/quickstart.m) |
+| Choose letters, branches and singular endpoints | 4–8 | [Branches](manual/examples/first.m) · [Algebraic letters](manual/examples/letters.m) |
+| Differentiate symbolic integrals or solve a system | 9–10 | [Identities](../examples/properties.m) · [Elliptic system](manual/examples/first.m) |
+| Define a period and reuse an expansion | 11–14 | [Period](manual/examples/period.py) · [Python](manual/examples/reuse.py) · [Wolfram](manual/examples/reuse.m) |
+| Check precision and compare timings | 15–17 | [Accuracy check](manual/examples/check.py) · [Benchmarks](../benchmarks/) · [Measurements](manual/results/measurements.json) |
+| Examine the SIDIS application | 18–19 | [Data requirements](../GRID.md) · [Comparison data](../benchmarks/v27/) |
+| Find options and troubleshoot | 20–21 | [Common issues](../README.md#troubleshooting) · [All manual scripts](manual/examples/) |
 
 Run the examples from the root of this checkout. The two optional SIDIS examples require additional research inputs. The repository excludes those inputs.
 

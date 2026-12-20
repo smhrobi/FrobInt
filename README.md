@@ -2,11 +2,66 @@
 
 **Iterated integrals and differential systems by Frobenius series**
 
-[User manual (PDF)](docs/FrobInt.pdf) · [Wolfram notebook](examples/FrobInt.nb) · [Examples](examples/) · [Mathematical reference](docs/reference.md) · [Benchmarks](benchmarks/) · [Citation](CITATION.cff) · [GPL-3.0-or-later](LICENSE)
+[Install](#installation) · [User manual (PDF)](docs/FrobInt.pdf) · [Mathematica](#wolfram-language) · [Examples](examples/) · [Benchmarks](benchmarks/) · [Citation](#author-and-citation) · [GPL-3.0-or-later](LICENSE)
 
 FrobInt evaluates iterated integrals along real and complex paths at a requested decimal precision. It handles multiple polylogarithms, algebraic letters and kernels built from periods satisfying linear differential equations. The Wolfram Language interface also differentiates symbolic words, reduces rational and square-root kernels and expands systems of master integrals in the dimensional regulator $\epsilon$.
 
-**Version 2.7.0rc1** is a release candidate. The general evaluator runs in Python with FLINT. An optional C++20 worker accelerates rational systems and repeated evaluations on regular intervals. The [21-page manual](docs/FrobInt.pdf) includes the conventions, algorithms, examples and measured accuracy.
+**Version 2.7.0rc1** is a release candidate. The general evaluator runs in Python with FLINT. An [optional C++20 worker](#optional-c-worker) accelerates rational systems and repeated evaluations on regular intervals. Browse the [manual by topic](docs/) or try the [one-loop bubble](#a-one-loop-example).
+
+## Installation
+
+Use **Python 3.10 or later** with `venv` and `pip`. The first calculation needs only Python and the dependencies installed by `pip`. The commands below use Bash on Linux.
+
+Clone the repository, or [download the ZIP](https://github.com/smhrobi/FrobInt/archive/refs/heads/main.zip), extract it and open the folder containing `pyproject.toml`. If you used the ZIP, skip the first two lines.
+
+```bash
+git clone https://github.com/smhrobi/FrobInt.git
+cd FrobInt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+python examples/quickstart.py
+```
+
+The [quick start](examples/quickstart.py) checks a dilogarithm and an elliptic period at 40 requested digits. Look for values beginning with **−0.582240526465** and **1.733916885257**. The brackets and `+/-` show FLINT's numerical uncertainty. The script raises an error if either check fails.
+
+To try a Feynman integral, run `python examples/bubble.py`. At $s=2m^2$ the [subtracted bubble](examples/README.md#a-finite-two-point-function) starts with **0.429203673205**.
+
+In a new shell, run `source .venv/bin/activate` from the repository root. You can then import `frobint` from any directory. Keep the checkout for the Wolfram interface, C++ worker, tests and benchmarks.
+
+### Wolfram Language
+
+After the Python installation, open [`examples/FrobInt.nb`](examples/FrobInt.nb) **in Mathematica** and evaluate the cells in order. Keep the notebook in `examples/` so it can locate `.venv`. The five checks should return `True`.
+
+For your own notebook or a fresh kernel, first use `SetDirectory` to select the folder containing `FrobInt.wl`. Then evaluate
+
+```wolfram
+$FrobIntPython = FileNameJoin[{Directory[], ".venv", "bin", "python"}];
+Get[FileNameJoin[{Directory[], "FrobInt.wl"}]];
+FrobIntVersion
+```
+
+Expect `2.7.0rc1`. The interface starts a Python worker on demand. Call `FrobIntQuit[]` to close it. The functions live in the global context. Leave integration variables unassigned.
+
+If you use the command line, run the [Wolfram check](examples/quickstart.m) in a fresh kernel from the repository root.
+
+```bash
+export FROBINT_PYTHON="$PWD/.venv/bin/python"
+math -noinit -script examples/quickstart.m
+```
+
+### Optional C++ worker
+
+Use a C++20 compiler and matching FLINT headers and libraries, including `flint/nfloat.h`, GMP and MPFR. The tested toolchain uses g++ 14.2 and FLINT 3.6.0. Replace `/path/to/flint` with the directory containing `include/` and `lib/`. If the compiler already finds these, omit the `FLINT_PREFIX` assignment.
+
+```bash
+make native FLINT_PREFIX=/path/to/flint
+export FROBINT_LINE="$PWD/accelerator/frob-line"
+make check-native
+python docs/manual/examples/reuse.py
+```
+
+Set `FROBINT_LINE` again in new shells. Rebuild the worker after changing versions. See the [native guide](FAST.md) for supported inputs and the alternative source setup.
 
 ## A one-loop example
 
@@ -47,45 +102,6 @@ with ctx.workdps(50):
 ```
 
 Both answers begin with `-0.58224052646501250590265632015968`. The [Python](examples/quickstart.py) and [Wolfram](examples/quickstart.m) examples compare the result with the closed form and then evaluate an elliptic period.
-
-## Installation
-
-The commands below assume Bash and a checkout of this repository. The tested Linux configuration uses Python 3.12, python-flint 0.9.0, NumPy 2.5 and Wolfram 14.2.1. Python alone is sufficient for the first Python example.
-
-```bash
-git clone https://github.com/smhrobi/FrobInt.git
-cd FrobInt
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install .
-python examples/quickstart.py
-```
-
-The Python package also works outside the checkout. For development, the original source interface remains available with `export PYTHONPATH="$PWD/engine_py"`. The manual's examples use that layout. Keep the checkout for the Wolfram interface, C++ worker, tests and benchmark scripts.
-
-### Wolfram Language
-
-Start a fresh kernel with the repository root as its working directory. Set the interpreter before loading the package. If the kernel starts elsewhere, first use `SetDirectory` to select the checkout.
-
-```wolfram
-$FrobIntPython = FileNameJoin[{Directory[], ".venv", "bin", "python"}];
-Get[FileNameJoin[{Directory[], "FrobInt.wl"}]];
-FrobIntVersion
-```
-
-For the command-line scripts, set `export FROBINT_PYTHON="$PWD/.venv/bin/python"` in the shell that starts `math`. The interface starts a Python worker on demand. Call `FrobIntQuit[]` to close it. The functions live in the global context. Leave integration variables unassigned.
-
-### Optional C++ worker
-
-Use a C++20 compiler and matching FLINT headers and libraries, including `flint/nfloat.h`, GMP and MPFR. The tested toolchain uses g++ 14.2 and FLINT 3.6.0. If the compiler already sees the required headers and libraries, omit `FLINT_PREFIX`.
-
-```bash
-make native FLINT_PREFIX=/path/to/flint
-export FROBINT_LINE="$PWD/accelerator/frob-line"
-make check-native
-```
-
-The installed Python package finds the separately built worker through `FROBINT_LINE`. The source interface also looks in `accelerator/`. Rebuild the worker after changing versions. See the [native guide](FAST.md) for all input restrictions.
 
 ## Worked examples
 
@@ -153,9 +169,18 @@ From the checkout with the virtual environment active, choose the targets approp
 | `make check-ginac` | Independent polylogarithm and infinity checks using GiNaC's `ginsh` |
 | `make check-wolfram` | Symbolic operations and differential systems in fresh Wolfram kernels |
 | `make benchmark` | Direct and repeated evaluations of a hypergeometric word |
-| `make manual` | Rebuild the PDF with pdfLaTeX and latexmk |
+| `make manual` | Build `build/manual/main.pdf` with pdfLaTeX and latexmk |
 
 The [SIDIS application](GRID.md) illustrates transport and tabulation for coupled master integrals. Its system exports, boundary inputs and prepared tables are external research data. The general examples and analytic tests run without them. Data-dependent tests skip when those inputs are absent.
+
+## Troubleshooting
+
+| What happened? | What to check |
+|---|---|
+| Creating the environment fails with `ensurepip` unavailable | Choose a Python installation with `venv` and `pip`, for example `python3.12 -m venv .venv` if installed. |
+| Python cannot import `frobint` | Activate the environment and run `python -m pip install .` in the folder containing `pyproject.toml`. |
+| Mathematica cannot start Python | Check that `FileExistsQ[$FrobIntPython]` returns `True` and that the Python quick start succeeds. Restart the kernel before changing interpreters. |
+| A compiled example cannot find `frob-line` | [Build the worker](#optional-c-worker) and set `FROBINT_LINE` in the current shell. |
 
 ## Package layout
 

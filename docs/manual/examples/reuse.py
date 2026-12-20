@@ -3,7 +3,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from flint import acb, ctx
 import frobint as fi
-from frobline import as_acb
 
 w = fi.compile_words([], [fi.rat(-1)], fi.word_rows([0, 0]),
                      [0, 1], digits=40, selected=[2])
@@ -27,6 +26,6 @@ with fi.RationalLine.from_matrix(rows, selected=[1]) as line:
                     digits=40, side=1)
     high, match = line.checked([1, 0], -1, 1, 40, side=1)
     with ctx.workdps(50):
-        print(as_acb(r.values[1][1]))
-        print(as_acb(high.values[1]), match)
-        assert abs(as_acb(high.values[1]) + acb(0, 1)*acb.pi()).upper() < 1e-38
+        print(acb(*r.values[1][1]))
+        print(acb(*high.values[1]), match)
+        assert abs(acb(*high.values[1]) + acb(0, 1)*acb.pi()).upper() < 1e-38

@@ -1,6 +1,10 @@
 # FrobInt example gallery
 
-Start with the [installation guide](../README.md#installation) and run from the repository root. Each general example works without the native solver. For the notebook, keep the file in this directory and use a virtual environment named `.venv` as shown in the guide.
+Start with the [installation guide](../README.md#installation). Only the final row in the table requires the [C++ worker](../README.md#optional-c-worker).
+
+**Python.** From the repository root with the virtual environment active, run `python examples/quickstart.py` and then `python examples/bubble.py`.
+
+**Mathematica.** Open [FrobInt.nb](FrobInt.nb) from the local `examples/` folder and evaluate the cells in a fresh kernel. The notebook finds the `.venv` directory one level above it. Five checks should return `True`.
 
 | Question | Example | Independent check |
 |---|---|---|

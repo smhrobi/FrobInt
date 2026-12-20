@@ -4,8 +4,8 @@ These measurements use the general Python evaluator. The script compares
 each answer with a known expression and needs no external data.}
 
 \sub{Reproduce the measurement}
-Run from the FrobInt source root after placing the manual source directory
-at \code{docs/manual}. The script prints JSON to standard output.
+Run \sourcefile{accuracy.py} from the repository root with the environment
+on \go{install} active. The script prints JSON to standard output.
 \begin{lstlisting}
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 python docs/manual/examples/accuracy.py
@@ -48,9 +48,9 @@ FrobInt. The extra agreement observed here is specific to these cases.
 \aside{Measurement environment.}{The public benchmarks on this page and
 \go{bench} ran on 19 December 2026 on a shared Linux x86-64 host with an
 AMD EPYC 9534 processor, Python 3.12.13, python-flint 0.9.0, FLINT 3.6.0,
-NumPy 2.5.4, g++ 14.2 and Wolfram 14.2.1. Raw timings, versions and the
-release archive digest are in \code{results/measurements.json} in the
-manual source.}
+NumPy 2.5.4, g++ 14.2 and Wolfram 14.2.1. The
+\href{\repo/blob/main/docs/manual/results/measurements.json}{measurement file}
+contains raw timings, versions and the release archive digest.}
 
 \topic{Benchmarks}{bench}{Repeated integrals}
 \lead{A compiled expansion has a setup cost. To decide whether to reuse one,
@@ -79,17 +79,17 @@ Wolfram, 64 points & 656.672 ms & 354.885 ms & 4.556 ms & 359.441 ms\\
 \begin{center}
 \begin{tikzpicture}[x=8.3cm,y=.52cm,font=\sffamily\small]
 \foreach \y/\a/\b/\n/\lab in {3/.6820/.0143/Python/1.44,0/.5404/.00694/Wolfram/1.83}{
- \node[anchor=east,text=ink] at (-.02,\y) {\n\ direct};
- \node[anchor=east,text=ink] at (-.02,\y-1) {First batch};
- \fill[rulegray] (0,\y-.27) rectangle (1,\y+.27);
- \fill[sea] (0,\y-1.27) rectangle (\a,\y-.73);
- \fill[rust] (\a,\y-1.27) rectangle (\a+\b,\y-.73);
- \node[anchor=west,text=sea] at (\a+\b+.015,\y-1) {\lab\(\times\)};
+ \node[anchor=east] at (-.02,\y) {\n\ direct};
+ \node[anchor=east] at (-.02,\y-1) {First batch};
+ \fill[divider] (0,\y-.27) rectangle (1,\y+.27);
+ \fill[accent] (0,\y-1.27) rectangle (\a,\y-.73);
+ \fill[black] (\a,\y-1.27) rectangle (\a+\b,\y-.73);
+ \node[anchor=west,text=accent] at (\a+\b+.015,\y-1) {\bfseries\lab\(\times\)};
 }
 \end{tikzpicture}
-\hint{Each grey bar is the time to recompute its batch directly. The first
-compiled batch adds the \textcolor{sea}{build} and the
-\textcolor{rust}{query}. Ratios use unrounded times.}
+\hint{The light blue bar sets the direct time to 100\% for each language.
+The first batch combines the \textcolor{accent}{build time} (blue) and
+the query time (black). Ratios use unrounded times.}
 \end{center}
 
 \key{Python.} At 40 requested digits the kernels are \(1/(1+t), F, F\),

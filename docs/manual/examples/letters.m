@@ -1,5 +1,5 @@
 (* More kernels and comparisons, without the native worker. *)
-Get[FileNameJoin[{Directory[], "mathematica", "FrobInt.wl"}]];
+Get[FileNameJoin[{Directory[], "FrobInt.wl"}]];
 Print[$Version];
 Print[FrobInt[{{0, 1}, {1, 0, 1}}, {t, 0, 1/2}, "Digits" -> 40]];
 Print[FrobInt[{ker[EllipticK[t]], -1}, {t, 0, 1/2}]];

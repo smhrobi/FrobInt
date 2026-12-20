@@ -179,7 +179,7 @@ Building the expansion requires the native worker.}
 Take the word \((-1,-1)\). It equals \(\tfrac12\log^2(1+x)\), which
 makes a convenient test of a saved expansion. Letter zero in our one-letter
 alphabet has pole \(-1\). The complete word occupies state two.
-\snippet{reuse.py}{2}{20}
+\snippet{reuse.py}{2}{19}
 The scalar query returns a list of selected states. Its first entry begins
 \(0.0822009769465827\ldots\). The batch has one row per point.
 Use \code{many} for multiprecision output and \code{array} for a NumPy
@@ -213,15 +213,15 @@ Consider the initial-value problem
 Each matrix row is a list of triples \code{(column,numerator,denominator)}.
 Polynomials use ascending powers of \(u\). Here \code{[0,1]} represents
 \(u\), so the second row multiplies state zero by \(1/u\).
-\snippet{reuse.py}{4}{6}
-\snippet{reuse.py}{24}{31}
+\snippet{reuse.py}{4}{5}
+\snippet{reuse.py}{23}{30}
 The selected component is \(\int_{-1}^u \dd s/s\).
 At \(-1/4\) it equals \(-\log4\), at \(1/8\) it is
 \(-\log8-\ii\pi\), and at \(1\) it is \(-\ii\pi\).
 The sample is keyed first by exact coordinate and then by component.
 The two ones in \code{r.values[1][1]} have different meanings.
-Each value is a real and imaginary string pair. Convert it inside a
-high-precision context.
+Each value is a pair of strings for the real and imaginary parts.
+Use \code{acb(*pair)} inside a high-precision context.
 
 \sub{Choose the right numerical check}
 \code{sample} sorts and deduplicates coordinates and follows at most one

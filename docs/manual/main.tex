@@ -9,29 +9,29 @@
 \usetikzlibrary{arrows.meta,positioning}
 \usepackage{fancyhdr,listings,upquote}
 \usepackage[unicode,pdfencoding=auto,psdextra]{hyperref}
-\definecolor{ink}{HTML}{142F46}
-\definecolor{sea}{HTML}{006C69}
-\definecolor{lightsea}{HTML}{E4F4F0}
-\definecolor{rulegray}{HTML}{CAD8DC}
-\definecolor{codebg}{HTML}{F1F5F7}
-\definecolor{rust}{HTML}{A44521}
-\definecolor{muted}{HTML}{425D6B}
-\definecolor{body}{HTML}{172634}
-\hypersetup{colorlinks=true,linkcolor=sea,urlcolor=sea,citecolor=sea,
+% Use black for text, equations and code. All tints come from the same blue.
+\definecolor{accent}{HTML}{004CB3}
+\colorlet{pale}{accent!9}
+\colorlet{divider}{accent!38}
+\colorlet{codebg}{accent!4}
+\hypersetup{colorlinks=true,allcolors=accent,
  pdftitle={FrobInt | User manual for 2.7.0rc1},
  pdfauthor={Syed Mehedi Hasan},
  pdfsubject={Iterated integrals, analytic continuation and differential systems},
  pdfkeywords={Frobenius series, elliptic integrals, Wolfram Language, Python, FrobInt},
  pdfdisplaydoctitle=true,bookmarksopen=true}
 \newcommand{\release}{2.7.0rc1}
+\newcommand{\repo}{https://github.com/smhrobi/FrobInt}
+\newcommand{\sourcefile}[1]{\href{\repo/blob/main/docs/manual/examples/#1}{\code{#1}}}
 \newcommand{\manualpart}{User manual}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\sffamily\bfseries\color{ink}FrobInt\quad\textcolor{sea}{\manualpart}}
-\fancyhead[R]{\sffamily\small\color{muted}User manual\quad\textbar\quad\release}
-\fancyfoot[L]{\sffamily\small\color{sea}\hyperlink{contents}{Contents}}
-\fancyfoot[R]{\sffamily\small\color{muted}FrobInt\quad\textcolor{ink}{\bfseries\thepage}}
-\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height 0.6pt\hfill}}
+\fancyhead[L]{\sffamily\bfseries FrobInt\quad\textcolor{accent}{\manualpart}}
+\fancyhead[R]{\sffamily\small User manual\quad\textbar\quad\release}
+\fancyfoot[L]{\sffamily\small\hyperlink{contents}{Contents}\quad
+  \hyperref[sources]{Example files}\quad\href{\repo}{GitHub}}
+\fancyfoot[R]{\sffamily\small FrobInt\quad{\bfseries\thepage}}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{divider}\leaders\hrule height 0.6pt\hfill}}
 \renewcommand{\footrulewidth}{0pt}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt plus 1pt minus 1pt}
@@ -42,49 +42,48 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcommand{\code}[1]{\texttt{\detokenize{#1}}}
-\newcommand{\key}[1]{\textsf{\textbf{\color{sea}#1}}}
+\newcommand{\key}[1]{\textsf{\textbf{\color{accent}#1}}}
 \newcommand{\go}[1]{\hyperref[#1]{p.\,\pageref*{#1}}}
 \newcommand{\topic}[3]{\clearpage\renewcommand{\manualpart}{#1}%
   \phantomsection\label{#2}\pdfbookmark[1]{#3}{toc-#2}%
-  {\sffamily\bfseries\fontsize{23}{26}\selectfont\color{ink}#3\par}\vspace{2pt}}
-\newcommand{\lead}[1]{{\sffamily\large\color{muted}\raggedright #1\par}\vspace{3pt}}
-\newcommand{\sub}[1]{\par\addvspace{7pt}\noindent{\sffamily\bfseries\large\color{sea}#1}\par\nobreak}
+  {\sffamily\bfseries\fontsize{23}{26}\selectfont #3\par}\vspace{2pt}}
+\newcommand{\lead}[1]{{\sffamily\large\raggedright #1\par}\vspace{3pt}}
+\newcommand{\sub}[1]{\par\addvspace{7pt}\noindent{\sffamily\bfseries\large\color{accent}#1}\par\nobreak}
 \newcommand{\aside}[2]{\par\addvspace{7pt}\begingroup
-  \setlength{\fboxsep}{9pt}\noindent\colorbox{lightsea}{%
+  \setlength{\fboxsep}{9pt}\noindent\colorbox{pale}{%
   \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}\small
   \key{#1}\enspace #2\end{minipage}}\par\endgroup}
-\newcommand{\hint}[1]{\par{\sffamily\small\color{muted}\raggedright #1\par}}
-\newcommand{\tocrow}[2]{\hyperref[#1]{#2}\hfill{\bfseries\color{sea}\pageref{#1}}\par}
+\newcommand{\hint}[1]{\par{\sffamily\small\raggedright #1\par}}
+\newcommand{\tocrow}[2]{\hyperref[#1]{#2}\hfill{\bfseries\pageref{#1}}\par}
 \newcommand{\ds}{\displaystyle}
 \newcommand{\dd}{\mathrm{d}}
 \newcommand{\ii}{\mathrm{i}}
 \newcommand{\ee}{\mathrm{e}}
 \DeclareMathOperator{\Li}{Li}
-\lstset{basicstyle=\ttfamily\small\color{ink},backgroundcolor=\color{codebg},
+\lstset{basicstyle=\ttfamily\small\color{black},backgroundcolor=\color{codebg},
  columns=fullflexible,keepspaces=true,showstringspaces=false,upquote=true,
  frame=single,rulecolor=\color{codebg},framerule=0pt,framesep=6pt,
  xleftmargin=6pt,xrightmargin=6pt,aboveskip=9pt,belowskip=8pt,
  breaklines=false,tabsize=4}
 \newcommand{\snippet}[3]{\lstinputlisting[firstline=#2,lastline=#3]{examples/#1}}
 \begin{document}
-\color{body}
 \thispagestyle{empty}
 \hypertarget{contents}{}\pdfbookmark[0]{FrobInt user manual}{guide}
-{\sffamily\bfseries\color{sea}USER MANUAL\hfill RELEASE CANDIDATE\quad\release\par}
+{\sffamily\bfseries USER MANUAL\hfill RELEASE CANDIDATE\quad\release\par}
 \vspace{7mm}
-{\sffamily\bfseries\fontsize{50}{52}\selectfont\color{ink}FrobInt\par}
+{\sffamily\bfseries\fontsize{50}{52}\selectfont\color{accent}FrobInt\par}
 \vspace{1mm}
-{\sffamily\fontsize{20}{23}\selectfont\color{sea}Iterated integrals by Frobenius series\par}
+{\sffamily\fontsize{20}{23}\selectfont Iterated integrals by Frobenius series\par}
 \vspace{2mm}
-{\sffamily\large Syed Mehedi Hasan\hfill December 2026\par}
+{\sffamily\large Syed Mehedi Hasan\hfill\href{\repo}{github.com/smhrobi/FrobInt}\par}
 \vspace{4mm}
-{\color{rulegray}\hrule height 0.8pt}
+{\color{accent}\hrule height 1pt}
 \vspace{4mm}
 \lead{FrobInt evaluates nested integrals along a specified path and solves linear
 differential systems at user-selected precision. It follows branches through
 successive local series. You can use it from the Wolfram Language or Python.}
 
-\sub{A first check on the convention}
+\sub{A first calculation}
 The leftmost letter gives the outermost integral. A number \(a\) stands for the
 kernel \(1/(t-a)\). These two choices fix the sign of a familiar example.
 \[
@@ -95,11 +94,15 @@ kernel \(1/(t-a)\). These two choices fix the sign of a familiar example.
 \begin{lstlisting}
 FrobInt[{0, 1}, {t, 0, 1/2}, "Digits" -> 40]
 \end{lstlisting}
-\hint{Install the package on \go{install}. The same example in both languages is on \go{first}.}
+\hint{\hyperref[install]{Install FrobInt}\quad\textbar\quad
+  \hyperref[first]{Check the result in both languages}\quad\textbar\quad
+  \href{\repo/blob/main/examples/FrobInt.nb}{Wolfram notebook}}
 
 \vspace{3mm}
-{\color{rulegray}\hrule height 0.8pt}
+{\color{divider}\hrule height 0.8pt}
 \vspace{3mm}
+\begingroup
+\renewcommand{\key}[1]{\textsf{\textbf{#1}}}
 \begin{minipage}[t]{.468\linewidth}
 \sffamily\setlength{\parskip}{4pt}
 \key{Getting started}\par
@@ -136,6 +139,10 @@ FrobInt[{0, 1}, {t, 0, 1/2}, "Digits" -> 40]
 \tocrow{reference}{Options and troubleshooting}
 \tocrow{sources}{Examples and further reading}
 \end{minipage}
+\endgroup
+\vfill
+{\sffamily\small December 2026\hfill\href{\repo/blob/main/CITATION.cff}{Citation}
+ \quad\textbar\quad\href{\repo/blob/main/LICENSE}{GPL-3.0-or-later}\par}
 \input{getting-started}
 \input{mathematics}
 \input{workflows}

@@ -1,5 +1,5 @@
 (* Run from the source root in a fresh kernel. *)
-Get[FileNameJoin[{Directory[], "mathematica", "FrobInt.wl"}]];
+Get[FileNameJoin[{Directory[], "FrobInt.wl"}]];
 Print[FrobIntVersion];
 v = FrobInt[{0, 1}, {t, 0, 1/2}, "Digits" -> 40];
 Print[v];
