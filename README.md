@@ -65,7 +65,7 @@ Set `FROBINT_LINE` again in new shells. Rebuild the worker after changing versio
 
 ## A one-loop example
 
-The ultraviolet pole cancels in the equal-mass bubble difference $B_0(s;m^2,m^2)-B_0(0;m^2,m^2)$. At $s=2m^2$, its finite part is $-\int_0^1 \log[1-2t(1-t)]\,\mathrm{d}t$. The inner logarithmic differential produces the logarithm because the polynomial equals one at the base point.
+The ultraviolet pole cancels in the equal-mass bubble difference $B_0(s;m^2,m^2)-B_0(0;m^2,m^2)$. At $s=2m^2$, its finite part is $-\int_0^1 \log[1-2t(1-t)] \mathrm{d}t$. The inner logarithmic differential produces the logarithm because the polynomial equals one at the base point.
 
 ```wolfram
 -FrobInt[{ker[1], dlog[1 - 2 t (1 - t)]}, {t, 0, 1}, "Digits" -> 40]
@@ -80,7 +80,7 @@ A numerical letter $a$ means $\mathrm{d}t/(t-a)$. The leftmost letter is integra
 
 $$
 G(0,1;1/2)=\int_0^{1/2}\frac{\mathrm{d}t}{t}\int_0^t\frac{\mathrm{d}u}{u-1}
-=-\operatorname{Li}_2(1/2)
+=-\mathrm{Li}_2(1/2)
 =\frac{\log^2 2}{2}-\frac{\pi^2}{12}.
 $$
 
@@ -120,7 +120,7 @@ The letter `sqrt[p]` means $1/\sqrt{p(t)}$. Here the endpoint is an integrable b
 
 ### Differential equations in the dimensional regulator
 
-For $\mathrm{d}g=\epsilon\,g\,\mathrm{d}t/(1+t)$ with $g(0)=1$, the solution is $(1+t)^\epsilon$. This example returns the first four coefficient vectors at $t=1$.
+For $\mathrm{d}g=\epsilon g \mathrm{d}t/(1+t)$ with $g(0)=1$, the solution is $(1+t)^\epsilon$. This example returns the first four coefficient vectors at $t=1$.
 
 ```wolfram
 FrobIntSystem[{{{1}}}, {-1}, {1}, {t, 0, 1}, "Order" -> 3]
@@ -201,7 +201,21 @@ Try [continuation near a pole](docs/manual/examples/endpoint.py) with the native
 
 Developed by Syed Mehedi Hasan. Please report bugs through [GitHub Issues](https://github.com/smhrobi/FrobInt/issues).
 
-If you use FrobInt in research, cite **Syed Mehedi Hasan, FrobInt, version 2.7.0rc1**, [https://github.com/smhrobi/FrobInt](https://github.com/smhrobi/FrobInt), and record the commit used. Machine-readable metadata are available in [CITATION.cff](CITATION.cff). Please also cite the scientific methods and software dependencies relevant to your calculation, including [FLINT](https://flintlib.org/) and [python-flint](https://python-flint.readthedocs.io/).
+If you use FrobInt in your research, please cite the following paper.
+
+> Taushif Ahmed and Syed Mehedi Hasan, *Semi-Inclusive Deep-Inelastic Scattering at Third Order in QCD*, manuscript in preparation.
+
+```bibtex
+@unpublished{AhmedHasanSIDIS,
+  author = {Ahmed, Taushif and Hasan, Syed Mehedi},
+  title  = {Semi-Inclusive Deep-Inelastic Scattering at Third Order in {QCD}},
+  note   = {Manuscript in preparation}
+}
+```
+
+For reproducibility, report the FrobInt version and commit you used. The [citation metadata](CITATION.cff) include both the software and the paper.
+
+Please also cite the scientific methods and software dependencies relevant to your calculation, including [FLINT](https://flintlib.org/) and [python-flint](https://python-flint.readthedocs.io/).
 
 ## Licence
 

@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use FrobInt in your research, please cite the software and report the version and commit you used."
+message: "If you use FrobInt in your research, please cite the SIDIS paper below and report the FrobInt version and commit you used."
 type: software
 title: "FrobInt"
 authors:
@@ -19,3 +19,13 @@ keywords:
   - Feynman integrals
   - elliptic integrals
   - analytic continuation
+preferred-citation:
+  type: unpublished
+  title: "Semi-Inclusive Deep-Inelastic Scattering at Third Order in QCD"
+  authors:
+    - family-names: "Ahmed"
+      given-names: "Taushif"
+    - family-names: "Hasan"
+      given-names: "Syed Mehedi"
+  status: in-preparation
+  notes: "Manuscript in preparation"

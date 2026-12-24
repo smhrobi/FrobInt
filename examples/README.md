@@ -8,7 +8,7 @@ Start with the [installation guide](../README.md#installation). Only the final r
 
 | Question | Example | Independent check |
 |---|---|---|
-| How are letters ordered? | [Wolfram notebook](FrobInt.nb), [Wolfram script](quickstart.m), [Python script](quickstart.py) | $-\operatorname{Li}_2(1/2)$ |
+| How are letters ordered? | [Wolfram notebook](FrobInt.nb), [Wolfram script](quickstart.m), [Python script](quickstart.py) | $-\mathrm{Li}_2(1/2)$ |
 | How can I integrate a one-loop Feynman parameter? | [Equal-mass bubble](bubble.py), [notebook section 3](FrobInt.nb) | Analytic answer below threshold |
 | How does a pole prescription affect the imaginary part? | [Notebook section 5](FrobInt.nb), [Python](../docs/manual/examples/check.py) | $\pm i\pi$ |
 | How do I define a period by its differential equation? | [Python](../docs/manual/examples/period.py) | $K(2/3)-K(1/4)$ |
@@ -22,7 +22,7 @@ Use the scalar two-point convention with the factor $1/(i\pi^{D/2})$ in the loop
 
 $$
 B_0(s;m^2,m^2)-B_0(0;m^2,m^2)
-=-\int_0^1\mathrm{d}t\,\log[1-r t(1-t)] .
+=-\int_0^1\mathrm{d}t \log[1-r t(1-t)] .
 $$
 
 Since $P(t)=1-rt(1-t)$ satisfies $P(0)=1$, the inner letter $\mathrm{d}\log P$ integrates to $\log P(t)$. The outer kernel is one. At $r=2$ the call is
