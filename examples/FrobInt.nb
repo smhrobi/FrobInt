@@ -1,6 +1,6 @@
 Notebook[{Cell["FrobInt", "Title"],
   Cell["A first calculation in the Wolfram Language", "Subtitle"],
-  Cell["Release 2.7.0rc1    |    Syed Mehedi Hasan", "Text"],
+  Cell["Release 2.7.0rc1    |    Taushif Ahmed and Syed Mehedi Hasan", "Text"],
   Cell["Start in a fresh kernel. Install the Python dependencies as shown in \
 the repository README and keep this notebook in examples/. Evaluate the cells \
 in order. All examples use the general evaluator.", "Text"],

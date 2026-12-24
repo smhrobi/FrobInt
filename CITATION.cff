@@ -3,6 +3,8 @@ message: "If you use FrobInt in your research, please cite the SIDIS paper below
 type: software
 title: "FrobInt"
 authors:
+  - family-names: "Ahmed"
+    given-names: "Taushif"
   - family-names: "Hasan"
     given-names: "Syed Mehedi"
 version: "2.7.0rc1"

@@ -2,7 +2,7 @@
 
 **Iterated integrals and differential systems by Frobenius series**
 
-[Install](#installation) · [User manual (PDF)](docs/FrobInt.pdf) · [Mathematica](#wolfram-language) · [Examples](examples/) · [Benchmarks](benchmarks/) · [Citation](#author-and-citation) · [GPL-3.0-or-later](LICENSE)
+[Install](#installation) · [User manual (PDF)](docs/FrobInt.pdf) · [Mathematica](#wolfram-language) · [Examples](examples/) · [Benchmarks](benchmarks/) · [Citation](#authors-and-citation) · [GPL-3.0-or-later](LICENSE)
 
 FrobInt evaluates iterated integrals along real and complex paths at a requested decimal precision. It handles multiple polylogarithms, algebraic letters and kernels built from periods satisfying linear differential equations. The Wolfram Language interface also differentiates symbolic words, reduces rational and square-root kernels and expands systems of master integrals in the dimensional regulator $\epsilon$.
 
@@ -193,13 +193,15 @@ Try [continuation near a pole](docs/manual/examples/endpoint.py) with the native
 | [tests/](tests/) | Analytic, cross-implementation and regression checks |
 | [benchmarks/](benchmarks/) | Reproduction scripts and measurement records |
 
-## Author and citation
+<a name="author-and-citation"></a>
+
+## Authors and citation
 
 - [User manual](docs/FrobInt.pdf) and [LaTeX sources](docs/manual/)
 - [General evaluator reference](docs/reference.md), [Wolfram syntax](examples/syntax.m) and [symbolic properties](examples/properties.m)
 - [Changes](CHANGELOG.md) and [contribution guide](CONTRIBUTING.md)
 
-Developed by Syed Mehedi Hasan. Please report bugs through [GitHub Issues](https://github.com/smhrobi/FrobInt/issues).
+Developed by Taushif Ahmed and Syed Mehedi Hasan. Please report bugs through [GitHub Issues](https://github.com/smhrobi/FrobInt/issues).
 
 If you use FrobInt in your research, please cite the following paper.
 
